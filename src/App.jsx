@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -10,8 +10,18 @@ import {
   User, Heart, MapPin
 } from 'lucide-react';
 import useSmoothScroll from './hooks/useSmoothScroll';
+import { glideDuration, glideEase } from './lib/smoothScroll';
 import Manifesto from './components/Manifesto';
 import ScrollProgress from './components/ScrollProgress';
+import vscodeSvg from './assets/tools/vscode.svg?raw';
+import androidStudioSvg from './assets/tools/androidstudio.svg?raw';
+import gitSvg from './assets/tools/git.svg?raw';
+import githubSvg from './assets/tools/github.svg?raw';
+import obsidianSvg from './assets/tools/obsidian.svg?raw';
+import dockerSvg from './assets/tools/docker.svg?raw';
+import matlabSvg from './assets/tools/matlab.svg?raw';
+import arduinoSvg from './assets/tools/arduino.svg?raw';
+import kicadSvg from './assets/tools/kicad.svg?raw';
 
 gsap.registerPlugin(ScrollTrigger);
 gsap.registerPlugin(CSSPlugin);
@@ -21,7 +31,6 @@ if (typeof window !== 'undefined') {
   window.__ScrollTrigger = ScrollTrigger;
 }
 
-// --- Utility: GSAP-powered scroll reveal ---
 const ScrollReveal = ({ children, delay = 0, className = "" }) => {
   const ref = useRef(null);
 
@@ -59,71 +68,16 @@ const ScrollReveal = ({ children, delay = 0, className = "" }) => {
   }, [delay]);
 
   return (
-    <div ref={ref} className={className} style={{ willChange: 'transform, opacity' }}>
+    <div ref={ref} className={className}>
       {children}
     </div>
   );
 };
 
-// --- Utility: Scroll-triggered word-by-word reveal (CSS + IntersectionObserver, no GSAP ticker dependency) ---
-const ScrollWordReveal = ({ children, className = "" }) => {
-  const ref = useRef(null);
-  const revealedRef = useRef(false);
+const ScrollWordReveal = ({ children, className = '' }) => (
+  <h2 className={className}>{children}</h2>
+);
 
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return undefined;
-
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion) {
-      gsap.set(element, { opacity: 1 });
-      gsap.set(element.querySelectorAll('.word-char'), { opacity: 1, y: 0 });
-      return undefined;
-    }
-
-    const words = element.textContent.trim().split(/\s+/);
-    element.innerHTML = words.map((w) => `<span class="word-char">${w}</span>`).join(' ');
-
-    const doReveal = () => {
-      if (revealedRef.current) return;
-      revealedRef.current = true;
-      element.classList.add('revealed-words');
-    };
-
-    const checkVisibility = () => {
-      const rect = element.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.85 && rect.bottom > 0) {
-        doReveal();
-      }
-    };
-
-    // Check on mount
-    checkVisibility();
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) doReveal();
-      },
-      { threshold: 0.1, rootMargin: '0px 0px -10% 0px' }
-    );
-    observer.observe(element);
-
-    window.addEventListener('scroll', checkVisibility);
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', checkVisibility);
-    };
-  }, []);
-
-  return (
-    <h2 ref={ref} className={className} style={{ willChange: 'transform, opacity' }}>
-      {children}
-    </h2>
-  );
-};
-
-// --- Components ---
 
 const navLinks = ['About', 'Projects', 'Experience', 'Education', 'Tools', 'Skills', 'Contact'];
 
@@ -137,6 +91,7 @@ const Nav = () => {
   const pillRef = useRef(null);
   const inkRef = useRef(null);
   const linkRefs = useRef([]);
+  const sectionTopsRef = useRef([]);
 
   const openMenu = () => setIsMenuOpen(true);
   const closeMenu = () => setIsMenuOpen(false);
@@ -167,6 +122,13 @@ const Nav = () => {
         compactPad * 2;
 
       bar.style.setProperty('--nav-cw', `${Math.ceil(compactWidth)}px`);
+
+      const tops = [];
+      for (const label of navLinks) {
+        const section = document.getElementById(label.toLowerCase());
+        tops.push(section ? section.getBoundingClientRect().top + window.scrollY : Infinity);
+      }
+      sectionTopsRef.current = tops;
     };
 
     const smoothstep = (value) => {
@@ -174,30 +136,30 @@ const Nav = () => {
       return t * t * (3 - 2 * t);
     };
 
+    const setVar = (name, value) => {
+      if (bar.style.getPropertyValue(name) !== value) bar.style.setProperty(name, value);
+    };
+
     const update = () => {
       frame = 0;
       const y = window.scrollY || 0;
 
-      // Scroll spy: highlight the section whose top has passed just below
-      // the fixed nav. A small fixed offset tracks anchor scrolls closely.
       const probe = y + 120;
+      const tops = sectionTopsRef.current;
       let nextActive = -1;
-      for (let i = 0; i < navLinks.length; i += 1) {
-        const section = document.getElementById(navLinks[i].toLowerCase());
-        if (!section) continue;
-        const top = section.getBoundingClientRect().top + y;
-        if (probe >= top) nextActive = i;
+      for (let i = 0; i < tops.length; i += 1) {
+        if (probe >= tops[i]) nextActive = i;
       }
       setActiveIndex((prev) => (prev === nextActive ? prev : nextActive));
 
       if (reduceMotion.matches) {
-        bar.style.setProperty('--nav-m', '0');
-        bar.style.setProperty('--nav-mg', y > 20 ? '1' : '0');
+        setVar('--nav-m', '0');
+        setVar('--nav-mg', y > 20 ? '1' : '0');
         return;
       }
 
-      bar.style.setProperty('--nav-m', smoothstep(y / 300).toFixed(4));
-      bar.style.setProperty('--nav-mg', smoothstep(y / 90).toFixed(4));
+      setVar('--nav-m', smoothstep(y / 300).toFixed(4));
+      setVar('--nav-mg', smoothstep(y / 90).toFixed(4));
     };
 
     const onScroll = () => {
@@ -209,9 +171,16 @@ const Nav = () => {
       onScroll();
     };
 
+    const onLoad = () => {
+      measure();
+      onScroll();
+    };
+
     measure();
     update();
+    if (document.readyState === 'complete') onLoad();
 
+    window.addEventListener('load', onLoad);
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     desktop.addEventListener?.('change', onResize);
@@ -220,6 +189,7 @@ const Nav = () => {
 
     return () => {
       if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener('load', onLoad);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
       desktop.removeEventListener?.('change', onResize);
@@ -227,8 +197,6 @@ const Nav = () => {
     };
   }, []);
 
-  // Slide the white pill under the active section link and clip the
-  // black-text overlay to the same rectangle so the label inverts.
   useEffect(() => {
     const links = linksRef.current;
     const pill = pillRef.current;
@@ -267,14 +235,16 @@ const Nav = () => {
 
   const scrollToTop = () => {
     if (window.__lenis) {
-      window.__lenis.scrollTo(0);
+      window.__lenis.scrollTo(0, {
+        duration: glideDuration(window.scrollY),
+        easing: glideEase,
+      });
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     closeMenu();
   };
 
-  // Prevent scrolling only while the menu is open.
   useEffect(() => {
     if (!isMenuOpen) return undefined;
 
@@ -287,7 +257,6 @@ const Nav = () => {
     };
   }, [isMenuOpen]);
 
-  // Close the menu with Escape.
   useEffect(() => {
     if (!isMenuOpen) return undefined;
 
@@ -299,8 +268,6 @@ const Nav = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isMenuOpen]);
 
-  // The hamburger (and its close action) is hidden on desktop, so close the
-  // full-screen menu if the viewport grows past the mobile breakpoint.
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 1024px)');
     const onChange = (event) => {
@@ -317,7 +284,6 @@ const Nav = () => {
         <div ref={barRef} className="site-nav__bar">
           <div className="site-nav__inner">
 
-            {/* Logo */}
             <button
               ref={brandRef}
               onClick={scrollToTop}
@@ -332,7 +298,6 @@ const Nav = () => {
               <span>Kaushik</span>
             </button>
 
-            {/* Desktop Nav */}
             <div ref={linksRef} className="site-nav__links hidden lg:flex items-center text-sm font-medium text-zinc-400 whitespace-nowrap">
               <span ref={pillRef} className="site-nav__pill" aria-hidden="true" />
 
@@ -355,7 +320,6 @@ const Nav = () => {
               </span>
             </div>
 
-            {/* Desktop Hire Me + Mobile Menu Toggle */}
             <div ref={rightRef} className="flex shrink-0 items-center gap-3">
               <a
                 href="https://www.linkedin.com/in/kaushik-funde-239925373/"
@@ -384,7 +348,6 @@ const Nav = () => {
         </div>
       </nav>
 
-      {/* Mobile Menu Overlay */}
       <div
         id="mobile-menu"
         aria-hidden={!isMenuOpen}
@@ -392,7 +355,6 @@ const Nav = () => {
         className={`mobile-menu fixed inset-0 z-[100] overflow-y-auto overscroll-contain bg-black p-6 py-24 ${isMenuOpen ? 'is-open' : ''}`}
       >
           <div className="menu-inner mx-auto flex w-full max-w-sm flex-col items-center gap-5 text-center sm:gap-8">
-              {/* Navigation Links */}
               {navLinks.map((item, index) => (
                   <a 
                   key={item} 
@@ -405,13 +367,11 @@ const Nav = () => {
                   </a>
               ))}
               
-              {/* Divider Line */}
               <div
                 className="h-px bg-white/10 w-full my-2 sm:my-4"
                 style={{ '--menu-i': navLinks.length }}
               />
               
-              {/* SINGLE Hire Me Button at the bottom */}
               <a 
                 href="https://www.linkedin.com/in/kaushik-funde-239925373/" 
                 target="_blank" 
@@ -501,14 +461,12 @@ const About = () => {
 
   return (
     <section ref={sectionRef} id="about" className="scroll-mt-24 py-20 px-6 bg-black border-t border-white/5 relative overflow-hidden">
-      {/* Decorative Background Element */}
       <div ref={blobRef} className="absolute top-0 right-0 w-96 h-96 bg-blue-900/10 rounded-full blur-[100px] pointer-events-none" />
       
     <div className="max-w-6xl mx-auto relative z-10">
       <ScrollWordReveal className="text-3xl md:text-4xl font-bold text-white mb-10 md:mb-12">About Me</ScrollWordReveal>
 
       <div className="grid md:grid-cols-12 gap-12 items-start">
-        {/* Left Column: Bio */}
         <div className="md:col-span-7 space-y-6">
           <ScrollReveal delay={100}>
             <p className="text-zinc-400 text-lg leading-relaxed">
@@ -523,7 +481,6 @@ const About = () => {
           </ScrollReveal>
         </div>
 
-        {/* Right Column: Key Focus Cards */}
         <div className="md:col-span-5 flex flex-col gap-4">
             <ScrollReveal delay={200}>
             <div className="p-6 rounded-2xl bg-zinc-900/20 border border-white/5 hover:border-white/10 transition-colors">
@@ -593,6 +550,7 @@ const projects = [
     images: [
       {
         src: "/projects/atmos-esp32.jpg",
+        wash: "/projects/atmos-esp32-wash.jpg",
         alt: "ESP32 development board used in Project Atmos",
         caption: "ESP32 DevKit — the core of the headless logger.",
       },
@@ -600,6 +558,12 @@ const projects = [
         src: "/projects/atmos-bmp280.jpg",
         alt: "BMP280 barometric pressure sensor on a breadboard",
         caption: "BMP280 pressure and temperature sensor.",
+      },
+      {
+        src: "/projects/atmos-oled.jpg",
+        cover: true,
+        alt: "OLED display showing live temperature, humidity, pressure and log count during a bench test",
+        caption: "Bench OLED: live temperature, humidity and pressure readings.",
       },
     ],
     note: "Personal project · August 2026",
@@ -644,11 +608,13 @@ const projects = [
     images: [
       {
         src: "/projects/pwm-pcb.jpg",
+        wash: "/projects/pwm-pcb-wash.jpg",
         alt: "Custom single-sided KiCad PCB for the PWM analyzer",
         caption: "Single-sided KiCad board, etched and partly assembled by hand.",
       },
       {
         src: "/projects/pwm-breadboard.jpg",
+        cover: true,
         alt: "Breadboard prototype of the NE555 oscillator and ESP32 analyzer",
         caption: "Breadboard bring-up of the NE555 oscillator and ESP32 analyzer.",
       },
@@ -657,158 +623,511 @@ const projects = [
   },
 ];
 
-const ProjectCard = ({ project, onClick }) => {
+const projectCover = (project) => (
+  project.images.find((image) => image.cover) ?? project.images[0]
+);
+
+const projectCoverPosition = (project) => (
+  project.id === 'atmos' ? '50% 54%' : '56% 68%'
+);
+
+const projectArt = (project) => (
+  project.id === 'atmos'
+    ? {
+        ghost: 'ATMOS',
+        kicker: 'Env logger',
+        meta: 'ESP32 · BMP280',
+        readout: 'TEMP · PRESS · RH',
+        index: '01',
+        plate: 'Live OLED readout',
+      }
+    : {
+        ghost: 'PWM',
+        kicker: 'Signal lab',
+        meta: 'NE555 · ESP32',
+        readout: '1 kHz · DUTY 50%',
+        index: '02',
+        plate: 'Breadboard bring-up',
+      }
+);
+
+const ProjectCard = ({ project, index, hasNext, onClick }) => {
   const Icon = project.icon;
+  const wrapperRef = useRef(null);
   const cardRef = useRef(null);
-  const glareRef = useRef(null);
-  const motionRef = useRef(false);
+  const plateImageRef = useRef(null);
+  const cover = projectCover(project);
+  const coverPosition = projectCoverPosition(project);
+  const art = projectArt(project);
+  const plateImage = cover;
+  const backdropImage = project.images.find((image) => image.src !== cover?.src) ?? cover;
+  const backdropSrc = backdropImage?.wash ?? backdropImage?.src;
 
   useEffect(() => {
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    motionRef.current = !reduceMotion && finePointer;
-  }, []);
+    if (!hasNext) return undefined;
 
-  const handlePointerMove = (event) => {
-    if (!motionRef.current || event.pointerType !== 'mouse') return;
+    const wrapper = wrapperRef.current;
     const card = cardRef.current;
-    if (!card) return;
+    if (!wrapper || !card) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
 
-    const rect = card.getBoundingClientRect();
-    const x = (event.clientX - rect.left) / rect.width - 0.5;
-    const y = (event.clientY - rect.top) / rect.height - 0.5;
+    const docTop = (element) => {
+      let y = 0;
+      let node = element;
+      while (node) {
+        y += node.offsetTop;
+        node = node.offsetParent;
+      }
+      return y;
+    };
 
-    gsap.to(card, {
-      rotateX: -y * 5,
-      rotateY: x * 6,
-      y: -8,
-      scale: 1.01,
-      transformPerspective: 900,
-      duration: 0.55,
-      ease: 'power2.out',
-      overwrite: 'auto',
-    });
+    const gap = () => (
+      parseFloat(getComputedStyle(wrapper.parentElement).getPropertyValue('--stack-gap')) || 0
+    );
+    const pin = (el = wrapper) => parseFloat(getComputedStyle(el).top) || 0;
+    const nextWrapper = () => (
+      wrapper.parentElement?.querySelectorAll('.project-sticky')[index + 1] ?? null
+    );
+    const nextPinOffset = () => {
+      const next = nextWrapper();
+      return next ? Math.max(0, pin(next) - pin()) : 0;
+    };
+    const start = () => docTop(wrapper) - pin();
+    const end = () => start() + wrapper.offsetHeight + gap() - nextPinOffset();
 
-    if (glareRef.current) {
-      gsap.to(glareRef.current, {
-        opacity: 0.55,
-        x: x * 60,
-        y: y * 40,
-        duration: 0.55,
-        ease: 'power2.out',
-        overwrite: 'auto',
+    const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        defaults: { ease: 'none' },
+        scrollTrigger: {
+          start,
+          end,
+          scrub: true,
+          invalidateOnRefresh: true,
+        },
       });
-    }
-  };
 
-  const handlePointerLeave = () => {
-    if (!motionRef.current) return;
-    gsap.to(cardRef.current, {
-      rotateX: 0,
-      rotateY: 0,
-      y: 0,
-      scale: 1,
-      duration: 0.8,
-      ease: 'power3.out',
-      overwrite: 'auto',
-    });
-    gsap.to(glareRef.current, { opacity: 0, x: 0, y: 0, duration: 0.6, overwrite: 'auto' });
-  };
+      tl.fromTo(
+        card,
+        {
+          scale: 1,
+          transformOrigin: 'top center',
+        },
+        {
+          scale: 0.92,
+          duration: 0.9,
+        },
+        0
+      );
+      tl.set(card, {}, 1);
+
+    }, wrapper);
+
+    return () => ctx.revert();
+  }, [hasNext, index]);
 
   return (
-    <article
-      ref={cardRef}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      className="group relative h-full w-full overflow-hidden rounded-xl border border-white/10 bg-[#0A0A0A] p-6 md:p-8 text-left transition-[border-color,box-shadow] duration-300 hover:shadow-2xl hover:shadow-blue-900/20 hover:border-white/20 will-change-transform"
+    <div
+      ref={wrapperRef}
+      className="project-sticky"
+      style={{
+        zIndex: index + 1,
+        '--stack-offset': `calc(${index} * var(--stack-step))`,
+      }}
     >
-      <button
-        type="button"
-        onClick={onClick}
-        aria-haspopup="dialog"
-        aria-label={`View case study: ${project.title}`}
-        className="absolute inset-0 z-20 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/70"
-      />
+      <article ref={cardRef} className={`project-card project-card--${project.id} group`}>
+        <button
+          type="button"
+          onClick={() => {
+            const plateRect = plateImageRef.current?.getBoundingClientRect();
+            onClick(
+              plateRect && plateRect.width > 0
+                ? plateRect
+                : cardRef.current?.getBoundingClientRect() ?? null
+            );
+          }}
+          aria-haspopup="dialog"
+          aria-label={`View case study: ${project.title}`}
+          className="project-card__hit"
+        />
 
-      {project.images.length > 0 && (
-        <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-700 group-hover:opacity-100" aria-hidden="true">
-          <img
-            src={project.images[0].src}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full scale-105 object-cover opacity-20 grayscale transition-transform duration-[1200ms] ease-out group-hover:scale-100"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/75 to-[#0A0A0A]/35" />
+        <div className="project-card__media" aria-hidden="true">
+          {backdropImage && (
+            <img
+              src={backdropSrc}
+              alt=""
+              loading="lazy"
+              decoding="async"
+            />
+          )}
         </div>
-      )}
+        <div className="project-card__scrim" aria-hidden="true" />
 
-      <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 via-green-500/5 to-red-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-      <div
-        ref={glareRef}
-        className="pointer-events-none absolute -inset-x-1/4 -top-1/2 h-[200%] w-[150%] rotate-12 bg-gradient-to-r from-transparent via-white/10 to-transparent opacity-0"
-        aria-hidden="true"
-      />
+        <div className="project-card__art" aria-hidden="true">
+          <div className="project-card__dossier">
+            <figure className="project-card__plate">
+              {plateImage && (
+                <img
+                  ref={plateImageRef}
+                  src={plateImage.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  style={{ objectPosition: coverPosition }}
+                />
+              )}
+              <figcaption>
+                <span className="project-card__plate-dot" />
+                <span>{art.plate}</span>
+                <span className="project-card__plate-index">{art.index} / 02</span>
+              </figcaption>
+            </figure>
 
-      <div className="pointer-events-none absolute -bottom-2 right-4 font-mono text-6xl font-bold leading-none text-white/[0.04] transition-colors duration-500 group-hover:text-white/[0.07]" aria-hidden="true">
-        {String(projects.findIndex((item) => item.id === project.id) + 1).padStart(2, '0')}
-      </div>
-
-      <div className="absolute top-0 right-0 p-6 opacity-0 group-hover:opacity-100 group-hover:translate-x-0 -translate-x-2 transition-all duration-300">
-        <ArrowUpRight className="text-white" size={20} />
-      </div>
-
-      <div className="h-full flex flex-col justify-between relative z-10">
-        <div className="mb-6">
-          <div className="w-10 h-10 rounded-lg bg-zinc-900 border border-white/10 flex items-center justify-center mb-4 group-hover:border-white/30 group-hover:bg-white/10 transition-all duration-300">
-            <Icon size={20} className="text-zinc-400 group-hover:text-white transition-colors duration-300" />
+            <dl className="project-card__specs">
+              {project.specs.slice(0, 3).map((spec) => (
+                <div key={spec.label}>
+                  <dt>{spec.label}</dt>
+                  <dd>{spec.value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-400 mb-2">
+
+          <span className="project-card__ghost">{art.ghost}</span>
+
+          <div className="project-card__kicker">
+            <span className="project-card__kicker-dot" />
+            <span>{art.kicker}</span>
+            <span className="project-card__kicker-rule" />
+            <span className="project-card__kicker-meta">{art.meta}</span>
+          </div>
+
+          <div className="project-card__readout">
+            <span>{art.readout}</span>
+            <span className="project-card__readout-rule" />
+            <span>{art.index} / 02</span>
+          </div>
+        </div>
+
+        <div className="project-card__status" aria-hidden="true">
+          <span className={`project-card__status-dot ${project.status === 'Completed' ? 'is-live' : 'is-wip'}`} />
+          {project.status}
+        </div>
+
+        <div className="project-card__panel pointer-events-none">
+          <p className="project-card__eyebrow">
+            <span className="project-card__icon"><Icon size={13} /></span>
             <span>{project.category}</span>
             <span aria-hidden="true">·</span>
             <span>{project.year}</span>
-          </div>
-          <h3 className="text-xl font-bold text-zinc-100 mb-1 group-hover:text-white transition-colors">{project.title}</h3>
-          <p className="text-sm text-zinc-400 mb-3">{project.subtitle}</p>
-          <p className="text-zinc-400 leading-relaxed text-sm">{project.desc}</p>
-        </div>
-        <div>
-          <div className="flex flex-wrap gap-2">
-            {project.tags.map((tag) => (
-              <span key={tag} className="text-xs font-medium px-2 py-1 rounded bg-white/5 text-zinc-400 border border-white/5 group-hover:border-white/20 group-hover:bg-white/10 transition-all">
-                {tag}
-              </span>
+          </p>
+          <h3 className="project-card__title">{project.title}</h3>
+          <p className="project-card__subtitle">{project.subtitle}</p>
+          <div className="project-card__tags">
+            {project.tags.slice(0, 4).map((tag) => (
+              <span key={tag}>{tag}</span>
             ))}
           </div>
-          <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 group-hover:text-white transition-colors">
+          <span className="project-card__cta">
             View case study <ArrowUpRight size={14} />
           </span>
         </div>
-      </div>
-    </article>
+      </article>
+    </div>
   );
 };
 
-const ProjectModal = ({ project, onClose }) => {
+const parseObjectPosition = (position = '50% 50%') => {
+  const [x, y] = position.split(/\s+/);
+  const px = Number.parseFloat(x);
+  const py = Number.parseFloat(y);
+  return {
+    x: Number.isFinite(px) ? Math.min(1, Math.max(0, px / 100)) : 0.5,
+    y: Number.isFinite(py) ? Math.min(1, Math.max(0, py / 100)) : 0.5,
+  };
+};
+
+const measureMorph = (originRect, heroRect, naturalWidth, naturalHeight, objectPosition) => {
+  if (!originRect || !heroRect || !naturalWidth || !naturalHeight) return null;
+
+  const union = {
+    top: Math.min(originRect.top, heroRect.top),
+    left: Math.min(originRect.left, heroRect.left),
+    right: Math.max(originRect.right, heroRect.right),
+    bottom: Math.max(originRect.bottom, heroRect.bottom),
+  };
+  union.width = union.right - union.left;
+  union.height = union.bottom - union.top;
+  if (union.width <= 0 || union.height <= 0) return null;
+
+  const plate = {
+    top: originRect.top - union.top,
+    left: originRect.left - union.left,
+    width: originRect.width,
+    height: originRect.height,
+  };
+  const hero = {
+    top: heroRect.top - union.top,
+    left: heroRect.left - union.left,
+    width: heroRect.width,
+    height: heroRect.height,
+  };
+
+  const anchor = parseObjectPosition(objectPosition);
+  const plateScale = Math.max(plate.width / naturalWidth, plate.height / naturalHeight);
+  const plateArtWidth = naturalWidth * plateScale;
+  const plateArtHeight = naturalHeight * plateScale;
+  const plateOffsetX = (plate.width - plateArtWidth) * anchor.x;
+  const plateOffsetY = (plate.height - plateArtHeight) * anchor.y;
+
+  const heroScale = Math.max(hero.width / naturalWidth, hero.height / naturalHeight);
+  const heroArtWidth = naturalWidth * heroScale;
+  const heroArtHeight = naturalHeight * heroScale;
+  const heroOffsetX = (hero.width - heroArtWidth) * anchor.x;
+  const heroOffsetY = (hero.height - heroArtHeight) * anchor.y;
+
+  const scale = plateScale / heroScale;
+
+  return {
+    union,
+    hero,
+    art: { left: heroOffsetX, top: heroOffsetY, width: heroArtWidth, height: heroArtHeight },
+    media: {
+      x: plate.left + plateOffsetX - hero.left - scale * heroOffsetX,
+      y: plate.top + plateOffsetY - hero.top - scale * heroOffsetY,
+      scale,
+    },
+    startClip: `inset(${plate.top}px ${union.width - plate.left - plate.width}px ${
+      union.height - plate.top - plate.height
+    }px ${plate.left}px round 8px 8px 8px 8px)`,
+    endClip: `inset(${hero.top}px ${union.width - hero.left - hero.width}px ${
+      union.height - hero.top - hero.height
+    }px ${hero.left}px round 16px 16px 0px 0px)`,
+  };
+};
+
+const morphScrimBackground = (hero) => (
+  `linear-gradient(180deg, rgba(5, 5, 6, 0.38) ${hero.top}px, rgba(5, 5, 6, 0) ${
+    hero.top + hero.height * 0.3
+  }px), linear-gradient(180deg, rgba(10, 10, 11, 0) ${
+    hero.top + hero.height * 0.4
+  }px, rgba(10, 10, 11, 0.6) ${hero.top + hero.height * 0.74}px, #0a0a0b ${
+    hero.top + hero.height
+  }px)`
+);
+
+const ProjectModal = ({ project, originRect, onClose }) => {
   const panelRef = useRef(null);
+  const frameRef = useRef(null);
+  const backdropRef = useRef(null);
+  const morphRef = useRef(null);
+  const morphHeroRef = useRef(null);
+  const morphMediaRef = useRef(null);
+  const heroRef = useRef(null);
+  const heroMediaRef = useRef(null);
+  const heroContentRef = useRef(null);
   const closeRef = useRef(null);
   const previousFocus = useRef(null);
+  const closeHandlerRef = useRef(() => {});
+  const openTimelineRef = useRef(null);
+  const closeTimelineRef = useRef(null);
+  const closingRef = useRef(false);
+
+  const cover = projectCover(project);
+  const coverPosition = projectCoverPosition(project);
+  const gallery = cover
+    ? project.images.filter((image) => image.src !== cover.src)
+    : project.images;
+
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const frame = frameRef.current;
+    const backdrop = backdropRef.current;
+    const morph = morphRef.current;
+    const hero = heroRef.current;
+    if (!panel || !frame || !backdrop || !morph || !hero) return undefined;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const heroMedia = heroMediaRef.current;
+    const heroContent = heroContentRef.current;
+    const reveals = panel.querySelectorAll('.modal-reveal');
+    const morphScrim = morph.querySelector('.modal-morph__scrim');
+
+    if (reduceMotion) {
+      gsap.set([backdrop, frame, heroMedia].filter(Boolean), { opacity: 1 });
+      gsap.set(reveals, { opacity: 1, y: 0 });
+      if (heroContent) gsap.set(heroContent.children, { opacity: 1, y: 0 });
+      gsap.set(morph, { display: 'none' });
+      return undefined;
+    }
+
+    gsap.set(backdrop, { opacity: 0 });
+    gsap.set(frame, { opacity: 0 });
+    if (heroMedia) gsap.set(heroMedia, { opacity: 0 });
+    if (morphScrim) gsap.set(morphScrim, { opacity: 0 });
+    gsap.set(reveals, { opacity: 0, y: 10 });
+    if (heroContent) gsap.set(heroContent.children, { opacity: 0, y: 10 });
+
+    if (!originRect) {
+      const tl = gsap.timeline({
+        onComplete: () => gsap.set(frame, { clearProps: 'opacity' }),
+      });
+      openTimelineRef.current = tl;
+      tl.to(backdrop, { opacity: 1, duration: 0.7, ease: 'expo.inOut' }, 0)
+        .to(frame, { opacity: 1, duration: 0.5, ease: 'expo.out' }, 0.1)
+        .to(heroMedia, { opacity: 1, duration: 0.5, ease: 'expo.out' }, 0.15)
+        .to(heroContent ? heroContent.children : [], {
+          opacity: 1,
+          y: 0,
+          duration: 0.65,
+          stagger: 0.025,
+          ease: 'expo.out',
+        }, 0.2)
+        .to(reveals, {
+          opacity: 1,
+          y: 0,
+          duration: 0.6,
+          stagger: 0.025,
+          ease: 'expo.out',
+        }, 0.25);
+      gsap.set(morph, { display: 'none' });
+      return () => tl.kill();
+    }
+
+    const heroRect = hero.getBoundingClientRect();
+    const morphHero = morphHeroRef.current;
+    const morphMedia = morphMediaRef.current;
+    const morphImage = morphMedia?.querySelector('img');
+    const geometry = measureMorph(
+      originRect,
+      heroRect,
+      morphImage?.naturalWidth,
+      morphImage?.naturalHeight,
+      coverPosition
+    );
+
+    if (!morphHero || !morphMedia || !morphImage || !geometry) {
+      const tl = gsap.timeline({
+        onComplete: () => gsap.set(frame, { clearProps: 'opacity' }),
+      });
+      openTimelineRef.current = tl;
+      tl.to(backdrop, { opacity: 1, duration: 0.45, ease: 'power2.out' }, 0)
+        .to(frame, { opacity: 1, duration: 0.36, ease: 'power2.out' }, 0.04)
+        .to(heroMedia, { opacity: 1, duration: 0.3, ease: 'power1.inOut' }, 0.1)
+        .to(heroContent ? heroContent.children : [], {
+          opacity: 1,
+          y: 0,
+          duration: 0.45,
+          stagger: 0.012,
+          ease: 'power3.out',
+        }, 0.15)
+        .to(reveals, {
+          opacity: 1,
+          y: 0,
+          duration: 0.42,
+          stagger: 0.012,
+          ease: 'power3.out',
+        }, 0.2);
+      gsap.set(morph, { display: 'none' });
+      return () => tl.kill();
+    }
+
+    gsap.set(morph, {
+      display: 'block',
+      top: geometry.union.top,
+      left: geometry.union.left,
+      width: geometry.union.width,
+      height: geometry.union.height,
+      borderRadius: 0,
+      opacity: 1,
+      clipPath: geometry.startClip,
+    });
+    gsap.set(morphHero, {
+      top: geometry.hero.top,
+      left: geometry.hero.left,
+      width: geometry.hero.width,
+      height: geometry.hero.height,
+    });
+    gsap.set(morphImage, {
+      position: 'absolute',
+      left: geometry.art.left,
+      top: geometry.art.top,
+      width: geometry.art.width,
+      height: geometry.art.height,
+      maxWidth: 'none',
+    });
+    gsap.set(morphMedia, {
+      x: geometry.media.x,
+      y: geometry.media.y,
+      scale: geometry.media.scale,
+      transformOrigin: '0 0',
+    });
+    if (morphScrim) {
+      gsap.set(morphScrim, {
+        opacity: 0,
+        background: morphScrimBackground(geometry.hero),
+      });
+    }
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        gsap.set(morph, { display: 'none' });
+        gsap.set(frame, { clearProps: 'opacity' });
+      },
+    });
+    openTimelineRef.current = tl;
+
+    tl.to(backdrop, { opacity: 1, duration: 0.45, ease: 'power2.out' }, 0)
+      .to(morph, {
+        clipPath: geometry.endClip,
+        duration: 0.58,
+        ease: 'power3.out',
+      }, 0)
+      .to(morphMedia, {
+        x: 0,
+        y: 0,
+        scale: 1,
+        duration: 0.58,
+        ease: 'power3.out',
+      }, 0)
+      .to(frame, { opacity: 1, duration: 0.36, ease: 'power2.out' }, 0.1)
+      .to(morphScrim, { opacity: 1, duration: 0.28, ease: 'power1.out' }, 0.06)
+      .to(heroMedia, { opacity: 1, duration: 0.18, ease: 'power1.inOut' }, 0.44)
+      .to(morph, { opacity: 0, duration: 0.18, ease: 'power1.inOut' }, 0.52)
+      .to(heroContent ? heroContent.children : [], {
+        opacity: 1,
+        y: 0,
+        duration: 0.45,
+        stagger: 0.012,
+        ease: 'power3.out',
+      }, 0.5)
+      .to(reveals, {
+        opacity: 1,
+        y: 0,
+        duration: 0.42,
+        stagger: 0.012,
+        ease: 'power3.out',
+      }, 0.56);
+
+    return () => tl.kill();
+  }, [originRect, coverPosition]);
 
   useEffect(() => {
     previousFocus.current = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const root = document.documentElement;
+    const previousRootOverflow = root.style.overflow;
+    root.style.overflow = 'hidden';
     window.__lenis?.stop();
     closeRef.current?.focus();
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") {
-        onClose();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeHandlerRef.current?.();
         return;
       }
 
-      if (event.key !== "Tab") return;
-      const focusable = panelRef.current?.querySelectorAll(
+      if (event.key !== 'Tab') return;
+      const focusable = frameRef.current?.querySelectorAll(
         'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'
       );
       if (!focusable || focusable.length === 0) return;
@@ -825,16 +1144,144 @@ const ProjectModal = ({ project, onClose }) => {
       }
     };
 
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+      root.style.overflow = previousRootOverflow;
       window.__lenis?.start();
       if (previousFocus.current instanceof HTMLElement) {
         previousFocus.current.focus();
       }
     };
-  }, [onClose]);
+  }, []);
+
+  const requestClose = useCallback(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    openTimelineRef.current?.kill();
+
+    const panel = panelRef.current;
+    const frame = frameRef.current;
+    const backdrop = backdropRef.current;
+    const morph = morphRef.current;
+    const hero = heroRef.current;
+    const heroMedia = heroMediaRef.current;
+    const heroContent = heroContentRef.current;
+    const reveals = panel.querySelectorAll('.modal-reveal');
+    const morphScrim = morph.querySelector('.modal-morph__scrim');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!panel || !frame || !backdrop || !morph || !hero || reduceMotion) {
+      onClose();
+      return;
+    }
+
+    const frameRect = frame.getBoundingClientRect();
+    const heroRect = hero.getBoundingClientRect();
+    const heroIsVisible = Boolean(originRect)
+      && panel.scrollTop < 16
+      && heroRect.bottom > frameRect.top + 8;
+
+    if (!heroIsVisible) {
+      gsap.set(frame, { transformOrigin: 'center center' });
+      const tl = gsap.timeline({ onComplete: onClose });
+      closeTimelineRef.current = tl;
+      tl.to(frame, { opacity: 0, scale: 0.98, duration: 0.4, ease: 'expo.in' }, 0)
+        .to(backdrop, { opacity: 0, duration: 0.45, ease: 'expo.in' }, 0.05);
+      return;
+    }
+
+    const morphHero = morphHeroRef.current;
+    const morphMedia = morphMediaRef.current;
+    const morphImage = morphMedia?.querySelector('img');
+    const geometry = measureMorph(
+      originRect,
+      heroRect,
+      morphImage?.naturalWidth,
+      morphImage?.naturalHeight,
+      coverPosition
+    );
+
+    if (!morphHero || !morphMedia || !morphImage || !geometry) {
+      gsap.set(frame, { transformOrigin: 'center center' });
+      const tl = gsap.timeline({ onComplete: onClose });
+      closeTimelineRef.current = tl;
+      tl.to(frame, { opacity: 0, scale: 0.98, duration: 0.4, ease: 'expo.in' }, 0)
+        .to(backdrop, { opacity: 0, duration: 0.45, ease: 'expo.in' }, 0.05);
+      return;
+    }
+
+    gsap.set(morph, {
+      display: 'block',
+      top: geometry.union.top,
+      left: geometry.union.left,
+      width: geometry.union.width,
+      height: geometry.union.height,
+      borderRadius: 0,
+      opacity: 1,
+      clipPath: geometry.endClip,
+    });
+    gsap.set(morphHero, {
+      top: geometry.hero.top,
+      left: geometry.hero.left,
+      width: geometry.hero.width,
+      height: geometry.hero.height,
+    });
+    gsap.set(morphImage, {
+      position: 'absolute',
+      left: geometry.art.left,
+      top: geometry.art.top,
+      width: geometry.art.width,
+      height: geometry.art.height,
+      maxWidth: 'none',
+    });
+    gsap.set(morphMedia, {
+      x: 0,
+      y: 0,
+      scale: 1,
+      transformOrigin: '0 0',
+    });
+    if (morphScrim) {
+      gsap.set(morphScrim, {
+        opacity: 1,
+        background: morphScrimBackground(geometry.hero),
+      });
+    }
+
+    const tl = gsap.timeline({ onComplete: onClose });
+    closeTimelineRef.current = tl;
+    tl.to([heroContent?.children, reveals].flat().filter(Boolean), {
+      opacity: 0,
+      y: -8,
+      duration: 0.18,
+      stagger: 0.01,
+      ease: 'power2.in',
+    }, 0)
+      .to(heroMedia, { opacity: 0, duration: 0.16, ease: 'power2.in' }, 0.02)
+      .to(frame, { opacity: 0, duration: 0.24, ease: 'power2.in' }, 0.04)
+      .to(morph, {
+        clipPath: geometry.startClip,
+        duration: 0.62,
+        ease: 'power2.inOut',
+      }, 0.06)
+      .to(morphMedia, {
+        x: geometry.media.x,
+        y: geometry.media.y,
+        scale: geometry.media.scale,
+        duration: 0.62,
+        ease: 'power2.inOut',
+      }, 0.06)
+      .to(backdrop, { opacity: 0, duration: 0.32, ease: 'power2.in' }, 0.42)
+      .to(morph, { opacity: 0, duration: 0.12, ease: 'power1.in' }, 0.64);
+  }, [originRect, onClose, coverPosition]);
+
+  useEffect(() => {
+    closeHandlerRef.current = requestClose;
+  }, [requestClose]);
+
+  useEffect(() => () => {
+    closeTimelineRef.current?.kill();
+  }, []);
 
   return createPortal(
     <div
@@ -843,100 +1290,192 @@ const ProjectModal = ({ project, onClose }) => {
       aria-modal="true"
       aria-labelledby={`project-${project.id}-title`}
     >
-      <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
       <div
-        ref={panelRef}
-        data-lenis-prevent
-        className="modal-scroll relative w-full max-w-3xl max-h-[calc(100dvh-2rem)] sm:max-h-[90vh] overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-white/10 bg-[#0A0A0A] shadow-2xl animate-modal-in"
-        style={{ WebkitOverflowScrolling: 'touch' }}
-      >
-        <div className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-white/5 bg-[#0A0A0A]/95 px-4 py-3 backdrop-blur sm:px-6">
-          <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-zinc-400">Case study</p>
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            aria-label="Close project details"
-            className="p-2 rounded-full border border-white/10 bg-black/60 text-zinc-300 hover:text-white hover:bg-zinc-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-          >
-            <X size={18} />
-          </button>
-        </div>
+        ref={backdropRef}
+        className="absolute inset-0 bg-black/85"
+        onClick={requestClose}
+        aria-hidden="true"
+      />
 
-        <div className="p-6 md:p-8">
-          <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-400">
-            <span>{project.category}</span>
-            <span aria-hidden="true">·</span>
-            <span>{project.year}</span>
-            <span className="rounded-full border border-white/10 bg-white/5 px-2 py-0.5 text-zinc-300">
-              {project.status}
-            </span>
-          </div>
+      <div ref={frameRef} className="modal-frame relative z-10 w-full max-w-5xl">
+        <div
+          ref={panelRef}
+          data-lenis-prevent
+          className="modal-scroll w-full max-h-[calc(100dvh-2rem)] sm:max-h-[90vh] overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-white/10 bg-[#0A0A0A] shadow-2xl"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          <div ref={heroRef} className="modal-hero relative isolate overflow-hidden">
+            {cover && (
+              <img
+                ref={heroMediaRef}
+                src={cover.src}
+                alt={cover.alt}
+                style={{ objectPosition: coverPosition }}
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            )}
+            <div className="modal-hero__veil" aria-hidden="true" />
 
-          <h3 id={`project-${project.id}-title`} className="mt-3 text-3xl md:text-4xl font-bold tracking-tight text-white">
-            {project.title}
-          </h3>
-          <p className="mt-1 text-lg text-zinc-300">{project.subtitle}</p>
-          <p className="mt-4 text-zinc-400 leading-relaxed">{project.desc}</p>
-
-          {project.images.length > 0 && (
-            <div className="grid sm:grid-cols-2 gap-3 mt-6">
-              {project.images.map((image) => (
-                <figure key={image.src} className="overflow-hidden rounded-xl border border-white/10 bg-black">
-                  <img
-                    src={image.src}
-                    alt={image.alt}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full aspect-square object-cover"
-                  />
-                  <figcaption className="px-3 py-2 text-xs text-zinc-400">{image.caption}</figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
-
-          <dl className="grid sm:grid-cols-2 gap-3 mt-8">
-            {project.specs.map((spec) => (
-              <div key={spec.label} className="rounded-xl border border-white/5 bg-zinc-900/30 p-4">
-                <dt className="text-[10px] font-mono uppercase tracking-[0.15em] text-zinc-400">{spec.label}</dt>
-                <dd className="mt-1 text-sm text-zinc-200">{spec.value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <div className="mt-8 space-y-5">
-            {project.sections.map((section) => (
-              <div key={section.title}>
-                <h4 className="text-sm font-semibold text-white">{section.title}</h4>
-                <p className="mt-1 text-sm md:text-base text-zinc-400 leading-relaxed">{section.body}</p>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-8 flex flex-wrap gap-2">
-            {project.tags.map((tag) => (
-              <span key={tag} className="text-xs font-medium px-2 py-1 rounded bg-white/5 text-zinc-400 border border-white/5">
-                {tag}
-              </span>
-            ))}
-          </div>
-
-          {project.repo && (
-            <a
-              href={project.repo}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            <div
+              ref={heroContentRef}
+              className="relative z-10 flex h-full flex-col justify-end gap-3 p-6 sm:p-8 md:p-10"
             >
-              <Github size={16} />
-              View source on GitHub
-              <ArrowUpRight size={14} className="text-zinc-400" />
-            </a>
-          )}
+              <p className="text-[10px] font-mono uppercase tracking-[0.22em] text-zinc-300">
+                Case study
+              </p>
+              <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-300">
+                <span>{project.category}</span>
+                <span aria-hidden="true">·</span>
+                <span>{project.year}</span>
+                <span className="rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-zinc-200">
+                  {project.status}
+                </span>
+              </div>
+              <h3
+                id={`project-${project.id}-title`}
+                className="max-w-3xl text-3xl font-bold tracking-tight text-white sm:text-4xl md:text-5xl"
+              >
+                {project.title}
+              </h3>
+              <p className="max-w-2xl text-base text-zinc-300 sm:text-lg">{project.subtitle}</p>
+            </div>
+          </div>
 
-          <p className="mt-6 border-t border-white/5 pt-4 text-xs text-zinc-400">{project.note}</p>
+          <div className="modal-body px-6 py-8 sm:px-8 md:px-10 md:py-10">
+            <p className="modal-reveal max-w-3xl text-base leading-relaxed text-zinc-300 md:text-lg">
+              {project.desc}
+            </p>
+
+            <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-12">
+              <div className="min-w-0">
+                {gallery.length > 0 && (
+                  <div
+                    className={`modal-reveal ${
+                      gallery.length === 1 ? 'space-y-3' : 'grid gap-4 sm:grid-cols-2'
+                    }`}
+                  >
+                    {gallery.map((image) => (
+                      <figure
+                        key={image.src}
+                        className={gallery.length === 1 ? 'text-center' : 'overflow-hidden rounded-xl border border-white/10 bg-black'}
+                      >
+                        <div
+                          className={
+                            gallery.length === 1
+                              ? 'mx-auto w-fit max-w-full overflow-hidden rounded-xl border border-white/10 bg-black'
+                              : ''
+                          }
+                        >
+                          <img
+                            src={image.src}
+                            alt={image.alt}
+                            loading="lazy"
+                            decoding="async"
+                            className={
+                              gallery.length === 1
+                                ? 'block h-auto max-h-[440px] w-auto max-w-full'
+                                : 'block h-auto w-full'
+                            }
+                          />
+                        </div>
+                        <figcaption
+                          className={
+                            gallery.length === 1
+                              ? 'mx-auto mt-3 max-w-md text-xs leading-relaxed text-zinc-400'
+                              : 'border-t border-white/5 px-4 py-3 text-xs text-zinc-400'
+                          }
+                        >
+                          {image.caption}
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                )}
+
+                <div className="mt-10 space-y-6">
+                  {project.sections.map((section) => (
+                    <div key={section.title} className="modal-reveal">
+                      <h4 className="text-sm font-semibold uppercase tracking-[0.08em] text-white">
+                        {section.title}
+                      </h4>
+                      <p className="mt-2 text-sm leading-relaxed text-zinc-400 md:text-base">
+                        {section.body}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <aside className="modal-reveal space-y-8 lg:border-l lg:border-white/5 lg:pl-8">
+                <div>
+                  <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-zinc-500">
+                    Specifications
+                  </p>
+                  <dl className="mt-4 divide-y divide-white/5 border-y border-white/5">
+                    {project.specs.map((spec) => (
+                      <div key={spec.label} className="py-3">
+                        <dt className="text-[10px] font-mono uppercase tracking-[0.15em] text-zinc-500">
+                          {spec.label}
+                        </dt>
+                        <dd className="mt-1 text-sm leading-snug text-zinc-200">{spec.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+
+                <div>
+                  <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-zinc-500">Stack</p>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {project.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded border border-white/5 bg-white/5 px-2 py-1 text-xs font-medium text-zinc-400"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {project.repo && (
+                  <a
+                    href={project.repo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  >
+                    <Github size={16} />
+                    View source
+                    <ArrowUpRight size={14} className="text-zinc-400" />
+                  </a>
+                )}
+
+                <p className="border-t border-white/5 pt-4 text-xs leading-relaxed text-zinc-500">
+                  {project.note}
+                </p>
+              </aside>
+            </div>
+          </div>
         </div>
+
+        <button
+          ref={closeRef}
+          type="button"
+          onClick={requestClose}
+          aria-label="Close project details"
+          className="absolute -right-3 -top-3 z-20 rounded-full border border-white/15 bg-black/80 p-2.5 text-zinc-300 shadow-[0_12px_30px_-10px_rgba(0,0,0,0.9)] backdrop-blur-md transition-colors hover:bg-white hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+        >
+          <X size={20} />
+        </button>
+      </div>
+
+      <div ref={morphRef} className="modal-morph" aria-hidden="true" style={{ display: 'none' }}>
+        <div ref={morphHeroRef} className="modal-morph__hero">
+          <div ref={morphMediaRef} className="modal-morph__media">
+            {cover && <img src={cover.src} alt="" />}
+          </div>
+        </div>
+        <span className="modal-morph__scrim" aria-hidden="true" />
       </div>
     </div>,
     document.body
@@ -952,26 +1491,38 @@ const getProjectFromHash = () => {
 
 const Projects = () => {
   const [activeProject, setActiveProject] = useState(() => getProjectFromHash());
+  const [modalOrigin, setModalOrigin] = useState(null);
   const returnHashRef = useRef('');
+  const sectionRef = useRef(null);
   const underlineRef = useRef(null);
 
   useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return undefined;
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     const ctx = gsap.context(() => {
-      gsap.fromTo(
-        underlineRef.current,
-        { scaleX: 0 },
-        {
-          scaleX: 1,
-          duration: 1,
-          ease: 'power3.out',
+      if (reduceMotion) {
+        gsap.set(underlineRef.current, { scaleX: 1 });
+      } else {
+        const lines = section.querySelectorAll('.projects-headline-line > span');
+        gsap.set(lines, { yPercent: 110 });
+
+        const tl = gsap.timeline({
           scrollTrigger: {
-            trigger: underlineRef.current,
-            start: 'top 85%',
+            trigger: section,
+            start: 'top 78%',
             once: true,
           },
-        }
-      );
-    }, underlineRef);
+        });
+
+        tl.from('.projects-eyebrow', { opacity: 0, y: 10, duration: 0.5, ease: 'power2.out' })
+          .to(lines, { yPercent: 0, duration: 1, stagger: 0.1, ease: 'power4.out' }, 0.08)
+          .from('.projects-aside', { opacity: 0, y: 18, duration: 0.6, ease: 'power2.out' }, 0.4)
+          .to(underlineRef.current, { scaleX: 1, duration: 0.9, ease: 'power3.out' }, 0.15);
+      }
+    }, section);
 
     const syncFromUrl = () => setActiveProject(getProjectFromHash());
     window.addEventListener('popstate', syncFromUrl);
@@ -983,18 +1534,20 @@ const Projects = () => {
     };
   }, []);
 
-  const openProject = (project) => {
+  const openProject = (project, originRect = null) => {
     if (project.id === activeProject?.id) return;
     const currentHash = window.location.hash;
     if (!currentHash.startsWith('#/work/')) {
       returnHashRef.current = currentHash;
     }
     window.history.pushState(null, '', `#/work/${project.id}`);
+    setModalOrigin(originRect);
     setActiveProject(project);
   };
 
   const closeProject = () => {
     setActiveProject(null);
+    setModalOrigin(null);
     window.history.replaceState(
       null,
       '',
@@ -1003,26 +1556,73 @@ const Projects = () => {
   };
 
   return (
-    <section id="projects" className="scroll-mt-24 py-20 md:py-32 px-6 border-t border-white/5 bg-black">
-      <div className="max-w-6xl mx-auto">
-        <ScrollWordReveal className="text-3xl md:text-4xl font-bold mb-4 text-transparent bg-clip-text bg-gradient-to-r from-white to-zinc-500 inline-block">Selected Work</ScrollWordReveal>
-            <p className="text-zinc-400">Two builds from the bench — embedded firmware, sensors, and a custom PCB.</p>
-            <div
-              ref={underlineRef}
-              className="mt-6 h-[2px] w-[60px] bg-gradient-to-r from-blue-500 via-violet-500 to-red-500 origin-left scale-x-0"
-            />
+    <section
+      ref={sectionRef}
+      id="projects"
+      className="scroll-mt-24 border-t border-white/5 bg-black px-5 py-20 sm:px-6 md:py-28"
+    >
+      <div className="mx-auto max-w-6xl">
+        <div className="mb-10 flex flex-col gap-6 md:mb-14 md:flex-row md:items-end md:justify-between md:gap-12">
+          <div className="min-w-0">
+            <div className="projects-eyebrow flex items-center gap-3">
+              <span
+                className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.7)]"
+                aria-hidden="true"
+              />
+              <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-400 md:text-[11px]">
+                Selected Work
+              </p>
+              <div className="h-px w-16 overflow-hidden bg-white/10 sm:w-24" aria-hidden="true">
+                <div
+                  ref={underlineRef}
+                  className="h-full w-full origin-left scale-x-0 bg-gradient-to-r from-blue-500 via-violet-500 to-red-500"
+                />
+              </div>
+            </div>
 
-        <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <h2 className="projects-headline mt-5 font-bold tracking-[-0.04em] text-white">
+              <span className="sr-only">Selected Work: </span>
+              <span className="projects-headline-line block overflow-hidden pb-1">
+                <span className="block">From idea to board.</span>
+              </span>{' '}
+              <span className="projects-headline-line block overflow-hidden pb-1">
+                <span className="block text-zinc-500">Built to last.</span>
+              </span>
+            </h2>
+          </div>
+
+          <div className="projects-aside flex shrink-0 flex-col gap-3 md:items-end md:pb-2 md:text-right">
+            <p className="max-w-[22rem] text-sm leading-relaxed text-zinc-400">
+              Two builds from the bench — embedded firmware, sensors, and a custom PCB.
+            </p>
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-600">
+              {String(projects.length).padStart(2, '0')} case studies
+            </span>
+          </div>
+        </div>
+
+        <div className="project-stack">
           {projects.map((project, index) => (
-            <ScrollReveal key={project.id} delay={(index + 1) * 100} className="h-full">
-              <ProjectCard project={project} onClick={() => openProject(project)} />
-            </ScrollReveal>
+            <React.Fragment key={project.id}>
+              {index > 0 && <div className="project-stack__gap" aria-hidden="true" />}
+              <ProjectCard
+                project={project}
+                index={index}
+                hasNext={index < projects.length - 1}
+                onClick={(originRect) => openProject(project, originRect)}
+              />
+            </React.Fragment>
           ))}
+          <div className="project-stack__tail" aria-hidden="true" />
         </div>
       </div>
 
       {activeProject && (
-        <ProjectModal project={activeProject} onClose={closeProject} />
+        <ProjectModal
+          project={activeProject}
+          originRect={modalOrigin}
+          onClose={closeProject}
+        />
       )}
     </section>
   );
@@ -1034,7 +1634,6 @@ const Experience = () => {
 
   useEffect(() => {
     const ctx = gsap.context(() => {
-      // Draw the vertical timeline line
       gsap.fromTo(
         lineRef.current,
         { scaleY: 0, origin: 'top' },
@@ -1050,7 +1649,6 @@ const Experience = () => {
         }
       );
 
-      // Stagger reveal each job entry
       gsap.fromTo(
         sectionRef.current?.querySelectorAll('.tl-item'),
         { opacity: 0, y: 30 },
@@ -1089,19 +1687,15 @@ const Experience = () => {
           ].map((job, i) => (
             <ScrollReveal key={i} delay={i * 100}>
               <div className="tl-item relative pl-8 md:pl-12 group">
-              {/* Timeline Dot */}
               <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-white group-hover:scale-125 transition-all duration-300" />
               
-              {/* Header */}
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
                 <h3 className="text-xl font-bold text-zinc-100">{job.role}</h3>
                 <span className="text-xs font-mono text-zinc-400 bg-zinc-900 px-2 py-1 rounded border border-white/5 mt-1 sm:mt-0 w-fit">{job.period}</span>
               </div>
               
-              {/* Company Name */}
               <p className="text-blue-400 text-sm mb-4 font-medium">{job.company}</p>
               
-              {/* Description */}
               <p className="text-zinc-400 leading-relaxed max-w-xl text-sm md:text-base">{job.desc}</p>
             </div>
           </ScrollReveal>
@@ -1209,52 +1803,679 @@ const Education = () => {
   );
 };
 
-// --- Favorite Tools Section (FIXED URLS to resolve 404 Errors) ---
 const FavoriteTools = () => {
+  const sectionRef = useRef(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return undefined;
+
+    const images = section.querySelectorAll('img');
+    for (const image of images) {
+      if (typeof image.decode === 'function') {
+        image.decode().catch(() => {});
+      }
+    }
+    return undefined;
+  }, []);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return undefined;
+
+    const mm = gsap.matchMedia();
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const stage = section.querySelector('.tools-stage');
+      const frontDeck = section.querySelector('.tools-deck--front');
+      const backDeck = section.querySelector('.tools-deck--back');
+      if (!stage || !frontDeck || !backDeck) return undefined;
+
+      const frontSlots = [...frontDeck.querySelectorAll('.tools-slot')];
+      const backSlots = [...backDeck.querySelectorAll('.tools-slot')];
+      const flipSlot = frontSlots[frontSlots.length - 1];
+      const coverSlot = backSlots[backSlots.length - 1];
+      const flipper = flipSlot?.querySelector('.tool-flip__inner');
+      const header = section.querySelector('.tools-header');
+      const outro = section.querySelector('.tools-outro');
+      const glow = section.querySelector('.tools-glow');
+      const frontSubtitle = section.querySelector('.tools-subtitle--front');
+      const backSubtitle = section.querySelector('.tools-subtitle--back');
+      if (!flipper || !header || !outro || !glow) return undefined;
+
+      const frontBodies = frontSlots.map((slot) => slot.querySelector('.tool-card__body'));
+      const backBodies = backSlots.map((slot) => slot.querySelector('.tool-card__body'));
+
+      let frontAngle = 4;
+      let backAngle = 5.2;
+      const FRONT_REVEAL_END = 0.3;
+      const FRONT_COLLAPSE_END = 0.35;
+      const FLIP_END = 0.45;
+      const BACK_REVEAL_END = 0.75;
+      const BACK_COLLAPSE_END = 0.8;
+      const OUTRO_END = 0.94;
+      const RADIUS_FACTOR = 1.5;
+      const TOP_Z = 100;
+      const COVER_Z = TOP_Z + 20;
+
+      let radius = 0;
+      let frontRevealed = 0;
+      let backRevealed = 0;
+      let phase = '';
+      let bounce = null;
+
+      const clamp01 = (value) => Math.min(1, Math.max(0, value));
+      const easeInCubic = (value) => value * value * value;
+
+      const slotTarget = (index, count, angle, fan) => {
+        const half = (Math.max(count - 1, 0) * angle) / 2;
+        const theta = (index * angle - half) * fan;
+        const radians = (theta * Math.PI) / 180;
+        return {
+          x: Math.sin(radians) * radius,
+          y: (1 - Math.cos(radians)) * radius,
+          rotation: theta,
+        };
+      };
+
+      const placeSlots = (slots, count, angle, fan, { animate = false } = {}) => {
+        slots.forEach((slot, index) => {
+          if (index >= count) return;
+          const target = slotTarget(index, count, angle, fan);
+          if (animate) {
+            gsap.to(slot, {
+              ...target,
+              scale: 1,
+              duration: 0.5,
+              ease: 'elastic.out(0.6, 0.3)',
+              overwrite: 'auto',
+            });
+          } else {
+            gsap.set(slot, { ...target, scale: 1 });
+          }
+        });
+      };
+
+      const revealTo = (slots, nextIndex, currentIndex, angle, { immediate = false } = {}) => {
+        for (let index = slots.length - 1; index > nextIndex; index -= 1) {
+          slots[index]?.classList.remove('is-visible');
+        }
+
+        if (nextIndex > currentIndex) {
+          for (let index = currentIndex + 1; index <= nextIndex; index += 1) {
+            const slot = slots[index];
+            if (!slot) continue;
+            if (!immediate) {
+              gsap.set(slot, slotTarget(index, currentIndex + 1, angle, 1));
+            }
+            slot.classList.add('is-visible');
+            if (!immediate) gsap.set(slot, { scale: 0.94 });
+          }
+        }
+
+        for (let index = 0; index <= nextIndex; index += 1) {
+          slots[index]?.classList.add('is-visible');
+        }
+
+        placeSlots(slots, nextIndex + 1, angle, 1, { animate: !immediate });
+        return nextIndex;
+      };
+
+      const setOutro = (progress) => {
+        const t = clamp01((progress - BACK_COLLAPSE_END) / (OUTRO_END - BACK_COLLAPSE_END));
+        const eased = 1 - (1 - t) ** 2;
+        gsap.set(outro, { autoAlpha: eased });
+        gsap.set(glow, { autoAlpha: easeInCubic(t) });
+        gsap.set(coverSlot, { scale: 1 + 0.04 * eased });
+      };
+
+      const cancelBounce = () => {
+        if (!bounce) return;
+        bounce.kill();
+        bounce = null;
+        gsap.set([...frontBodies, ...backBodies], { y: 0, scale: 1 });
+      };
+
+      const setSubtitle = (frontOpacity, backOpacity) => {
+        gsap.set(frontSubtitle, { opacity: frontOpacity });
+        gsap.set(backSubtitle, { opacity: backOpacity });
+      };
+
+      const reset = () => {
+        cancelBounce();
+        gsap.killTweensOf([...frontSlots, ...backSlots]);
+        phase = '';
+        frontRevealed = 0;
+        backRevealed = 0;
+        gsap.set(frontDeck, { autoAlpha: 1 });
+        gsap.set(backDeck, { autoAlpha: 0 });
+        gsap.set(flipper, { rotationY: 0 });
+        setSubtitle(1, 0);
+        setOutro(0);
+        frontSlots.forEach((slot, index) => {
+          slot.classList.toggle('is-visible', index === 0);
+          gsap.set(slot, { zIndex: index + 1, scale: 1 });
+        });
+        backSlots.forEach((slot, index) => {
+          slot.classList.toggle('is-visible', index === 0);
+          gsap.set(slot, { zIndex: index + 1, scale: 1 });
+        });
+        frontDeck.classList.add('is-interactive');
+        frontDeck.classList.add('is-ready');
+        backDeck.classList.add('is-ready');
+        backDeck.classList.remove('is-interactive');
+        placeSlots(frontSlots, 1, frontAngle, 1);
+        placeSlots(backSlots, 1, backAngle, 1);
+      };
+
+      const measure = () => {
+        const width = Math.max(stage.clientWidth, 1);
+        radius = width * RADIUS_FACTOR;
+
+        const cardWidth = Math.max(coverSlot.offsetWidth, 1);
+        const cardHeight = cardWidth * (417 / 295);
+        const maxX = width / 2 - 10;
+        const fitHalfAngle = () => {
+          let low = 0;
+          let high = Math.PI / 2;
+          for (let step = 0; step < 18; step += 1) {
+            const mid = (low + high) / 2;
+            const extent =
+              Math.sin(mid) * (radius + cardHeight / 2) +
+              (cardWidth / 2) * Math.cos(mid);
+            if (extent <= maxX) low = mid;
+            else high = mid;
+          }
+          return (low * 180) / Math.PI;
+        };
+        const maxHalfAngle = fitHalfAngle();
+        frontAngle = Math.min(4, (maxHalfAngle * 2) / Math.max(frontSlots.length - 1, 1));
+        backAngle = Math.min(5.2, (maxHalfAngle * 2) / Math.max(backSlots.length - 1, 1));
+      };
+
+      const apply = (progress, { immediate = false } = {}) => {
+        const p = clamp01(progress);
+        cancelBounce();
+
+        if (p < FRONT_REVEAL_END) {
+          const entering = phase !== 'front-reveal';
+          phase = 'front-reveal';
+          gsap.set(frontDeck, { autoAlpha: 1 });
+          gsap.set(backDeck, { autoAlpha: 0 });
+          gsap.set(flipper, { rotationY: 0 });
+          setSubtitle(1, 0);
+          setOutro(0);
+          frontDeck.classList.add('is-interactive');
+          backDeck.classList.remove('is-interactive');
+          const next = Math.min(
+            Math.floor((p / FRONT_REVEAL_END) * frontSlots.length),
+            frontSlots.length - 1,
+          );
+          if (next !== frontRevealed || entering || immediate) {
+            frontRevealed = revealTo(frontSlots, next, frontRevealed, frontAngle, { immediate });
+          }
+          return;
+        }
+
+        if (p < FRONT_COLLAPSE_END) {
+          const entering = phase !== 'front-collapse';
+          phase = 'front-collapse';
+          if (entering) gsap.killTweensOf(frontSlots);
+          gsap.set(frontDeck, { autoAlpha: 1 });
+          gsap.set(backDeck, { autoAlpha: 0 });
+          gsap.set(flipper, { rotationY: 0 });
+          setSubtitle(1, 0);
+          setOutro(0);
+          frontDeck.classList.add('is-interactive');
+          backDeck.classList.remove('is-interactive');
+          frontSlots.forEach((slot) => slot.classList.add('is-visible'));
+          frontRevealed = frontSlots.length - 1;
+          const collapse = (p - FRONT_REVEAL_END) / (FRONT_COLLAPSE_END - FRONT_REVEAL_END);
+          placeSlots(frontSlots, frontSlots.length, frontAngle, 1 - collapse);
+          return;
+        }
+
+        if (p < FLIP_END) {
+          const entering = phase !== 'flip';
+          phase = 'flip';
+          if (entering) gsap.killTweensOf(frontSlots);
+          gsap.set(frontDeck, { autoAlpha: 1 });
+          gsap.set(backDeck, { autoAlpha: 0 });
+          setOutro(0);
+          frontDeck.classList.remove('is-interactive');
+          backDeck.classList.remove('is-interactive');
+          frontSlots.forEach((slot, index) => {
+            slot.classList.toggle('is-visible', index === frontSlots.length - 1);
+          });
+          frontRevealed = frontSlots.length - 1;
+          gsap.set(flipSlot, { zIndex: frontSlots.length + 20 });
+          placeSlots(frontSlots, frontSlots.length, frontAngle, 0);
+          const flip = (p - FRONT_COLLAPSE_END) / (FLIP_END - FRONT_COLLAPSE_END);
+          gsap.set(flipper, { rotationY: 180 * flip });
+          setSubtitle(Math.max(0, 1 - flip * 2), Math.max(0, (flip - 0.5) * 2));
+          return;
+        }
+
+        if (p < BACK_REVEAL_END) {
+          const entering = phase !== 'back-reveal';
+          phase = 'back-reveal';
+          gsap.set(frontDeck, { autoAlpha: 0 });
+          gsap.set(backDeck, { autoAlpha: 1 });
+          gsap.set(flipper, { rotationY: 180 });
+          setSubtitle(0, 1);
+          setOutro(0);
+          frontDeck.classList.remove('is-interactive');
+          backDeck.classList.add('is-interactive');
+          const next = Math.min(
+            Math.floor(((p - FLIP_END) / (BACK_REVEAL_END - FLIP_END)) * backSlots.length),
+            backSlots.length - 1,
+          );
+          if (next !== backRevealed || entering || immediate) {
+            backRevealed = revealTo(backSlots, next, backRevealed, backAngle, { immediate });
+          }
+          return;
+        }
+
+        if (p < BACK_COLLAPSE_END) {
+          const entering = phase !== 'back-collapse';
+          phase = 'back-collapse';
+          if (entering) gsap.killTweensOf(backSlots);
+          gsap.set(frontDeck, { autoAlpha: 0 });
+          gsap.set(backDeck, { autoAlpha: 1 });
+          gsap.set(flipper, { rotationY: 180 });
+          setSubtitle(0, 1);
+          setOutro(0);
+          frontDeck.classList.remove('is-interactive');
+          backDeck.classList.add('is-interactive');
+          backSlots.forEach((slot) => slot.classList.add('is-visible'));
+          backRevealed = backSlots.length - 1;
+          gsap.set(coverSlot, { zIndex: COVER_Z });
+          const collapse = (p - BACK_REVEAL_END) / (BACK_COLLAPSE_END - BACK_REVEAL_END);
+          placeSlots(backSlots, backSlots.length, backAngle, 1 - collapse);
+          return;
+        }
+
+        if (phase !== 'outro') {
+          phase = 'outro';
+          gsap.killTweensOf(backSlots);
+        }
+        gsap.set(frontDeck, { autoAlpha: 0 });
+        gsap.set(backDeck, { autoAlpha: 1 });
+        gsap.set(flipper, { rotationY: 180 });
+        setSubtitle(0, 1);
+        frontDeck.classList.remove('is-interactive');
+        backDeck.classList.remove('is-interactive');
+        backSlots.forEach((slot) => slot.classList.add('is-visible'));
+        backRevealed = backSlots.length - 1;
+        gsap.set(coverSlot, { zIndex: COVER_Z });
+        placeSlots(backSlots, backSlots.length, backAngle, 0);
+        setOutro(p);
+      };
+
+      let trigger;
+
+      const settleZ = (slot, index) => {
+        const canHover = window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
+        const card = slot.querySelector('.tool-card');
+        gsap.set(slot, {
+          zIndex: canHover && card?.matches(':hover') ? TOP_Z : index + 1,
+        });
+      };
+
+      const bounceFrom = (slots, bodies, index) => {
+        cancelBounce();
+        if (!slots[index]?.classList.contains('is-visible')) return;
+
+        const timeline = gsap.timeline({
+          onComplete: () => {
+            if (bounce === timeline) {
+              bounce = null;
+              settleZ(slots[index], index);
+            }
+          },
+        });
+
+        slots.forEach((slot, i) => {
+          if (!slot.classList.contains('is-visible')) return;
+          const distance = Math.abs(i - index);
+          const amplitude = Math.max(0.25, 1 - distance * 0.18);
+          const body = bodies[i];
+          if (!body) return;
+          const cardTimeline = gsap.timeline();
+          cardTimeline
+            .to(body, {
+              y: 6 * amplitude,
+              scale: 1 - 0.03 * amplitude,
+              duration: 0.08,
+              ease: 'power2.in',
+            })
+            .to(body, {
+              y: -24 * amplitude,
+              scale: 1 + 0.07 * amplitude,
+              duration: 0.18,
+              ease: 'power3.out',
+            })
+            .to(body, {
+              y: 0,
+              scale: 1,
+              duration: 0.42,
+              ease: 'elastic.out(0.8, 0.35)',
+            });
+          timeline.add(cardTimeline, distance * 0.045);
+        });
+
+        gsap.set(slots[index], { zIndex: TOP_Z });
+        bounce = timeline;
+      };
+
+      const listeners = [];
+      const bindDeck = (slots, bodies) => {
+        slots.forEach((slot, index) => {
+          const card = slot.querySelector('.tool-card');
+          if (!card) return;
+          const onEnter = (event) => {
+            if (event.pointerType === 'touch') return;
+            gsap.set(slot, { zIndex: TOP_Z });
+          };
+          const onLeave = (event) => {
+            if (event.pointerType === 'touch') return;
+            settleZ(slot, index);
+          };
+          const onClick = () => bounceFrom(slots, bodies, index);
+          card.addEventListener('pointerenter', onEnter);
+          card.addEventListener('pointerleave', onLeave);
+          card.addEventListener('click', onClick);
+          listeners.push([card, onEnter, onLeave, onClick]);
+        });
+      };
+
+      bindDeck(frontSlots, frontBodies);
+      bindDeck(backSlots, backBodies);
+
+      measure();
+      reset();
+      trigger = ScrollTrigger.create({
+        trigger: section,
+        start: 'top top',
+        end: 'bottom bottom',
+        invalidateOnRefresh: true,
+        onUpdate: (self) => apply(self.progress),
+        onRefresh: (self) => {
+          measure();
+          gsap.killTweensOf([...frontSlots, ...backSlots]);
+          apply(self.progress, { immediate: true });
+        },
+        onLeaveBack: reset,
+      });
+      apply(trigger.progress, { immediate: true });
+
+      return () => {
+        listeners.forEach(([card, onEnter, onLeave, onClick]) => {
+          card.removeEventListener('pointerenter', onEnter);
+          card.removeEventListener('pointerleave', onLeave);
+          card.removeEventListener('click', onClick);
+        });
+        cancelBounce();
+        trigger?.kill();
+        gsap.killTweensOf([...frontSlots, ...backSlots]);
+        gsap.killTweensOf([...frontBodies, ...backBodies]);
+        [...frontSlots, ...backSlots].forEach((slot) => {
+          slot.classList.remove('is-visible');
+          gsap.set(slot, { clearProps: 'transform,zIndex' });
+        });
+        gsap.set([...frontBodies, ...backBodies], { clearProps: 'transform' });
+        gsap.set([frontDeck, backDeck], { clearProps: 'opacity,visibility' });
+        gsap.set([frontSubtitle, backSubtitle], { clearProps: 'opacity,visibility' });
+        gsap.set(flipper, { clearProps: 'transform' });
+        gsap.set([header, outro, glow], { clearProps: 'opacity,visibility,transform' });
+        frontDeck.classList.remove('is-interactive');
+        frontDeck.classList.remove('is-ready');
+        backDeck.classList.remove('is-interactive');
+        backDeck.classList.remove('is-ready');
+      };
+    });
+
+    return () => mm.revert();
+  }, []);
+
   const tools = [
-    { name: "VS Code", url: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vscode/vscode-original.svg" },
-    { name: "Android Studio", url: "/tools/androidstudio.svg" },
-    { name: "Git", url: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg" },
-    { name: "GitHub", url: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg" },
-    { name: "Notion", url: "https://upload.wikimedia.org/wikipedia/commons/4/45/Notion_app_logo.png" }, 
-    { name: "Obsidian", url: "https://cdn.simpleicons.org/obsidian" },
-    { name: "Docker", url: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/docker/docker-original.svg" },
-    { name: "MATLAB", url: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/matlab/matlab-original.svg" },
-    { name: "Arduino", url: "https://cdn.jsdelivr.net/gh/devicons/devicon/icons/arduino/arduino-original.svg" },
-    { name: "KiCad", url: "https://cdn.simpleicons.org/kicad" }, 
-    { name: "SolidWorks", url: "/tools/solidworks.png" },
+    {
+      name: 'VS Code',
+      tag: 'Editor',
+      svg: vscodeSvg,
+      brand: '#007ACC',
+      ink: '#FFFFFF',
+      icon: 'white',
+    },
+    {
+      name: 'Android Studio',
+      tag: 'Android',
+      svg: androidStudioSvg,
+      brand: '#3DDC84',
+      ink: '#FFFFFF',
+      icon: 'white',
+    },
+    {
+      name: 'Git',
+      tag: 'Version control',
+      svg: gitSvg,
+      brand: '#F05032',
+      ink: '#FFFFFF',
+      icon: 'white',
+    },
+    {
+      name: 'GitHub',
+      tag: 'Repositories',
+      svg: githubSvg,
+      brand: '#2D333B',
+      ink: '#FFFFFF',
+      icon: 'white',
+    },
+    {
+      name: 'Notion',
+      tag: 'Notes',
+      url: '/tools/notion.png',
+      brand: '#FFFFFF',
+      ink: '#101012',
+      icon: 'native',
+      light: true,
+    },
+    {
+      name: 'Obsidian',
+      tag: 'Notes',
+      svg: obsidianSvg,
+      brand: '#6D28D9',
+      ink: '#FFFFFF',
+      icon: 'white',
+    },
+    {
+      name: 'Docker',
+      tag: 'Containers',
+      svg: dockerSvg,
+      brand: '#2496ED',
+      ink: '#FFFFFF',
+      icon: 'white',
+    },
+    {
+      name: 'MATLAB',
+      tag: 'Simulation',
+      svg: matlabSvg,
+      brand: '#D95319',
+      ink: '#FFFFFF',
+      icon: 'white',
+    },
+    {
+      name: 'Arduino',
+      tag: 'Electronics',
+      svg: arduinoSvg,
+      brand: '#00979D',
+      ink: '#FFFFFF',
+      icon: 'white',
+    },
+    {
+      name: 'KiCad',
+      tag: 'PCB design',
+      svg: kicadSvg,
+      brand: '#1F5FA8',
+      ink: '#FFFFFF',
+      icon: 'white',
+    },
+    {
+      name: 'SolidWorks',
+      tag: 'CAD',
+      url: '/tools/solidworks.png',
+      brand: '#F1EFEA',
+      ink: '#1A1A1C',
+      icon: 'native',
+      light: true,
+    },
   ];
 
-  return (
-    <section id="tools" className="scroll-mt-24 py-20 md:py-24 px-6 border-t border-white/5 bg-black">
-      <div className="max-w-6xl mx-auto">
-        <ScrollReveal>
-          <div className="flex items-center gap-4 mb-12">
-            <div className="p-2 bg-zinc-900 rounded-lg border border-white/10">
-              <Terminal size={24} className="text-white" />
-            </div>
-            <h2 className="text-3xl md:text-4xl font-bold text-white">Favorite Tools</h2>
-          </div>
-        </ScrollReveal>
+  const frontTools = tools.slice(0, 6);
+  const bridgeTool = tools[6];
+  const backTools = tools.slice(7);
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 md:gap-4">
-          {tools.map((tool, index) => (
-            <ScrollReveal key={tool.name} delay={index * 50}>
-              <div className="group flex min-w-0 items-center gap-3 p-3 sm:p-4 rounded-xl bg-zinc-900/20 border border-white/5 hover:border-white/10 hover:bg-zinc-900/40 transition-all duration-300 hover:-translate-y-1 cursor-default">
-                <div className="relative w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center bg-black rounded-lg border border-white/10 group-hover:border-white/20 transition-colors flex-shrink-0 p-2">
-                  <img 
-                    src={tool.url} 
-                    alt={tool.name}
-                    loading="lazy"
-                    className="w-full h-full object-contain opacity-80 group-hover:opacity-100 transition-opacity" 
-                  />
+  const renderGlyph = (tool, className) => (
+    <span className={`tool-glyph tool-glyph--${tool.icon} ${className}`} aria-hidden="true">
+      {tool.svg ? (
+        <span className="tool-icon" dangerouslySetInnerHTML={{ __html: tool.svg }} />
+      ) : (
+        <img src={tool.url} alt="" loading="eager" decoding="async" width="96" height="96" />
+      )}
+    </span>
+  );
+
+  const renderCardBody = (tool) => (
+    <div
+      className={`tool-card__body${tool.light ? ' tool-card__body--light' : ''}`}
+      style={{
+        '--tool-brand': tool.brand,
+        '--tool-ink': tool.ink,
+        '--tool-edge': tool.light ? 'rgba(0, 0, 0, 0.10)' : 'rgba(255, 255, 255, 0.16)',
+        '--tool-shine': tool.light ? 'rgba(255, 255, 255, 0.72)' : 'rgba(255, 255, 255, 0.15)',
+        '--tool-pill-bg': tool.light ? '#101012' : 'rgba(255, 255, 255, 0.94)',
+        '--tool-pill-ink': tool.light ? '#FFFFFF' : '#0B0B0C',
+      }}
+    >
+      <span className="tool-card__tag">{tool.tag}</span>
+      {renderGlyph(tool, 'tool-card__icon')}
+      <span className="tool-card__name">{tool.name}</span>
+    </div>
+  );
+
+  return (
+    <section
+      ref={sectionRef}
+      id="tools"
+      aria-labelledby="tools-title"
+      className="tools-section scroll-mt-24 border-t border-white/5 bg-black"
+    >
+      <div className="tools-pin">
+        <div className="tools-stage">
+          <div className="tools-glow" aria-hidden="true" />
+          <div className="tools-header">
+            <p className="tools-eyebrow">
+              <span className="tools-eyebrow__icon" aria-hidden="true">
+                <Terminal size={13} />
+              </span>
+              Toolkit
+            </p>
+            <h2 id="tools-title" className="tools-title">Favorite Tools</h2>
+            <div className="tools-subtitle-wrap" aria-hidden="true">
+              <p className="tools-subtitle tools-subtitle--front">Software &amp; Full-Stack</p>
+              <p className="tools-subtitle tools-subtitle--back">Embedded &amp; Hardware</p>
+              <p className="tools-subtitle tools-subtitle--static">Software &amp; hardware I reach for</p>
+            </div>
+            <p className="tools-sr">
+              Toolkit: {tools.map((tool) => tool.name).join(', ')}.
+            </p>
+          </div>
+
+          <div className="tools-wheel" aria-hidden="true">
+            <div className="tools-deck tools-deck--front" data-deck="front">
+              {frontTools.map((tool) => (
+                <div key={tool.name} className="tools-slot" data-tool={tool.name}>
+                  <div className="tool-card">
+                    {renderCardBody(tool)}
+                  </div>
                 </div>
-                <span className="min-w-0 truncate text-zinc-400 font-medium text-xs sm:text-sm group-hover:text-white transition-colors">
-                  {tool.name}
-                </span>
+              ))}
+              <div
+                className="tools-slot tools-slot--flip"
+                data-tool={bridgeTool.name}
+                data-flip="true"
+              >
+                <div className="tool-card tool-card--flip">
+                  <div className="tool-flip__inner">
+                    <div className="tool-flip__face">
+                      {renderCardBody(bridgeTool)}
+                    </div>
+                    <div className="tool-flip__face tool-flip__face--back">
+                      {renderCardBody(backTools[0])}
+                    </div>
+                  </div>
+                </div>
               </div>
-            </ScrollReveal>
-          ))}
+            </div>
+
+            <div className="tools-deck tools-deck--back" data-deck="back">
+              {backTools.map((tool) => (
+                <div key={tool.name} className="tools-slot" data-tool={tool.name}>
+                  <div className="tool-card">
+                    {renderCardBody(tool)}
+                  </div>
+                </div>
+              ))}
+              <div className="tools-slot tools-slot--cover" data-cover="true">
+                <div className="tool-card tool-card--cover">
+                  <div
+                    className="tool-card__body tool-cover"
+                    style={{
+                      '--tool-edge': 'rgba(255, 255, 255, 0.18)',
+                      '--tool-shine': 'rgba(255, 255, 255, 0.2)',
+                    }}
+                  >
+                    <span className="tool-cover__monogram">KF</span>
+                    <span className="tool-cover__pill">Toolkit</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <ul className="tools-grid">
+            {tools.map((tool) => (
+              <li
+                key={tool.name}
+                className="tools-grid__item"
+                style={{
+                  '--tool-brand': tool.brand,
+                  '--tool-edge': tool.light ? 'rgba(0, 0, 0, 0.10)' : 'rgba(255, 255, 255, 0.16)',
+                }}
+              >
+                {renderGlyph(tool, 'tools-grid__icon')}
+                <span className="tools-grid__label">
+                  <span className="tools-grid__name">{tool.name}</span>
+                  <span className="tools-grid__tag">{tool.tag}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="tools-outro" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              focusable="false"
+            >
+              <path d="M12 5v14" />
+              <path d="m5 12 7 7 7-7" />
+            </svg>
+          </div>
         </div>
       </div>
     </section>
@@ -1269,7 +2490,7 @@ const SkillBadge = ({ icon: Icon, name }) => (
 );
 
 const Skills = () => (
-  <section id="skills" className="scroll-mt-24 py-20 md:py-32 px-6 border-t border-white/5 bg-black relative overflow-hidden">
+  <section id="skills" className="scroll-mt-24 py-20 md:py-32 px-6 bg-black relative">
     <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-blue-900/10 rounded-full blur-[120px] pointer-events-none" />
     
     <div className="max-w-6xl mx-auto relative z-10">
@@ -1332,7 +2553,6 @@ const Contact = () => {
     
     const formData = new FormData(e.target);
     
-    // Replace with your actual Web3Forms Access Key
     formData.append("access_key", "eafbfada-19e5-4fb4-93aa-6f8a7859e8a8"); 
 
     try {
@@ -1348,7 +2568,7 @@ const Contact = () => {
       } else {
         console.error("Error", data);
         setResult(data.message);
-        setFormState('idle'); // Go back so they can try again
+        setFormState('idle');
       }
     } catch (error) {
       console.error("Error", error);
@@ -1398,7 +2618,6 @@ const Contact = () => {
                     {formState === 'loading' ? <Loader className="animate-spin" /> : <><Send size={18} /> Send Message</>}
                 </button>
                 
-                {/* Error Message Display */}
                 {result && <p role="alert" className="text-red-500 text-sm text-center mt-2">{result}</p>}
             </form>
           )}
@@ -1460,9 +2679,7 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* --- UPDATED SOCIAL LINKS SECTION --- */}
         <div className="flex gap-6">
-          {/* 1. Twitter / X Link */}
           <a 
             href="https://x.com/KaushikFunde" 
             target="_blank" 
@@ -1473,7 +2690,6 @@ const Footer = () => {
             <Twitter size={20} />
           </a>
 
-          {/* 2. LinkedIn Link */}
           <a 
             href="https://www.linkedin.com/in/kaushik-funde-239925373/" 
             target="_blank" 
@@ -1484,7 +2700,6 @@ const Footer = () => {
             <Linkedin size={20} />
           </a>
 
-          {/* 3. GitHub Link */}
           <a 
             href="https://github.com/Kaushikfunde" 
             target="_blank" 
@@ -1495,7 +2710,6 @@ const Footer = () => {
             <Github size={20} />
           </a>
 
-          {/* 4. Email Link (mailto:) */}
           <a 
             href="mailto:kaushikfunde401@gmail.com" 
             className="text-zinc-400 hover:text-white transition-all hover:scale-110"
@@ -1504,7 +2718,6 @@ const Footer = () => {
             <Mail size={20} />
           </a>
         </div>
-        {/* ------------------------------------ */}
 
       </div>
 
@@ -1517,7 +2730,6 @@ const Footer = () => {
       </div>
     </div>
 
-      {/* Giant footer wordmark */}
       <div className="footer-wordmark-wrap footer-reveal" aria-hidden="true">
         <p className="footer-wordmark">Kaushik Funde</p>
       </div>
@@ -1525,7 +2737,6 @@ const Footer = () => {
   );
 };
 
-// --- Main App ---
 
 export default function App() {
   useSmoothScroll();
@@ -1563,7 +2774,6 @@ export default function App() {
             50% { height: 12px; }
           }
 
-          /* First-load fade-in */
           .page-enter {
             animation: pageFadeIn 0.8s ease-out both;
           }
@@ -1573,7 +2783,6 @@ export default function App() {
             to { opacity: 1; }
           }
 
-          /* Keep the case-study panel scrollable without showing a scrollbar. */
           .modal-scroll {
             scrollbar-width: none;
             -ms-overflow-style: none;

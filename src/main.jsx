@@ -12,8 +12,6 @@ const app = (
   </StrictMode>
 )
 
-// Production builds ship prerendered HTML for crawlers and first paint.
-// Dev keeps an empty #root and mounts normally.
 if (container.firstElementChild) {
   hydrateRoot(container, app)
 } else {

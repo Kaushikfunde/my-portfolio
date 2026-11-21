@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
-const vertexShader = /* glsl */ `
+const vertexShader = `
   uniform float uTime;
 
   varying vec3 vNormal;
@@ -55,7 +55,7 @@ const vertexShader = /* glsl */ `
   }
 `;
 
-const fragmentShader = /* glsl */ `
+const fragmentShader = `
   uniform float uTime;
 
   varying vec3 vNormal;

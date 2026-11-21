@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { glideDuration, glideEase } from '../lib/smoothScroll';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -10,24 +11,15 @@ if (import.meta.env.DEV) {
   window.__ScrollTrigger = ScrollTrigger;
 }
 
-/**
- * Premium smooth scrolling:
- * - Lenis drives the scroll position
- * - GSAP's ticker drives Lenis (one RAF loop)
- * - ScrollTrigger updates from Lenis
- * - anchor links get an eased scroll with a fixed-header offset
- *
- * Disabled automatically for users who prefer reduced motion.
- */
 export default function useSmoothScroll() {
   useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduceMotion) return undefined;
 
     const lenis = new Lenis({
-      duration: 1.15,
+      lerp: 0.085,
       smoothWheel: true,
-      wheelMultiplier: 0.9,
+      wheelMultiplier: 1,
       touchMultiplier: 1.1,
     });
 
@@ -57,7 +49,11 @@ export default function useSmoothScroll() {
 
       event.preventDefault();
       lenis.start();
-      lenis.scrollTo(target, { duration: 1.25 });
+      const targetY = target.getBoundingClientRect().top + window.scrollY;
+      lenis.scrollTo(target, {
+        duration: glideDuration(targetY - window.scrollY),
+        easing: glideEase,
+      });
       history.replaceState(null, '', href);
     };
 
