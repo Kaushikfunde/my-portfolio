@@ -7,7 +7,7 @@ import {
   Github, Twitter, Linkedin, ArrowUpRight, Mail, BookOpen, Download,
   Cpu, CircuitBoard, Command, Zap, Terminal, Layers, Globe, Code,
   Send, Loader, CheckCircle, GraduationCap, X,
-  User, Heart, MapPin
+  User, Heart
 } from 'lucide-react';
 import useSmoothScroll from './hooks/useSmoothScroll';
 import { glideDuration, glideEase } from './lib/smoothScroll';
@@ -415,7 +415,7 @@ const Hero = () => (
         </h1>
         
         <p className="hero-subhead text-base sm:text-lg md:text-xl text-zinc-300 max-w-2xl mb-10 leading-relaxed drop-shadow-lg mx-auto md:mx-0">
-          Electronics engineering student in Nagpur.
+          Electronics engineering student.
           <br />
           I design embedded systems, custom PCBs, and full-stack web applications.
         </p>
@@ -470,7 +470,7 @@ const About = () => {
         <div className="md:col-span-7 space-y-6">
           <ScrollReveal delay={100}>
             <p className="text-zinc-400 text-lg leading-relaxed">
-              I'm <span className="text-white font-medium">Kaushik Funde</span>, a second-year Electronics Engineering student at G. H. Raisoni College of Engineering, Nagpur, with a deep passion for the intersection of hardware and software. 
+              I'm <span className="text-white font-medium">Kaushik Funde</span>, an Electronics Engineering student with a deep passion for the intersection of hardware and software. 
             </p>
             <p className="text-zinc-400 text-lg leading-relaxed mt-4">
               My journey began with dismantling household electronics to see how they worked, which naturally evolved into designing my own circuits and eventually writing the software that brings them to life.
@@ -602,7 +602,7 @@ const projects = [
       },
       {
         title: "The result",
-        body: "A compact generator with live frequency on an onboard display and a screw-terminal output for external probing. Built as a five-person course project in the 3rd semester; the frequency counter is validated on the breadboard, while final PCB integration remains in progress.",
+        body: "A compact generator with live frequency on an onboard display and a screw-terminal output for external probing. Built as a five-person course project; the frequency counter is validated on the breadboard, while final PCB integration remains in progress.",
       },
     ],
     images: [
@@ -619,7 +619,7 @@ const projects = [
         caption: "Breadboard bring-up of the NE555 oscillator and ESP32 analyzer.",
       },
     ],
-    note: "Five-person course project · 3rd semester · 2026",
+    note: "Five-person course project",
   },
 ];
 
@@ -1762,11 +1762,10 @@ const Education = () => {
                       <div>
                           <h3 className="text-xl font-bold text-white">Bachelor of Technology</h3>
                           <p className="text-blue-400 font-medium text-sm mt-1">Electronics Engineering</p>
-                          <p className="text-zinc-400 text-sm mt-1">G. H. Raisoni College of Engineering, Nagpur</p>
                       </div>
                       <span className="text-xs font-mono text-blue-300 bg-blue-500/10 px-3 py-1 rounded-full border border-blue-500/20 mt-2 sm:mt-0 w-fit">2025 - Present</span>
                   </div>
-                  <p className="text-zinc-400 text-sm mt-2 max-w-xl">Currently in the 3rd semester (2nd year), focusing on core electronics, embedded programming, and hardware fundamentals.</p>
+                  <p className="text-zinc-400 text-sm mt-2 max-w-xl">Focusing on core electronics, embedded programming, and hardware fundamentals.</p>
               </div>
           </ScrollReveal>
 
@@ -1774,12 +1773,8 @@ const Education = () => {
               <div className="edu-item relative pl-8 md:pl-12 group">
                   <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-white group-hover:scale-125 transition-all duration-300" />
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
-                      <h3 className="text-lg font-bold text-zinc-200">Higher Secondary (12th Grade)</h3>
+                      <h3 className="text-lg font-bold text-zinc-200">Higher Secondary</h3>
                       <span className="text-zinc-400 text-xs font-mono bg-zinc-900 px-2 py-1 rounded border border-white/5 mt-2 sm:mt-0 w-fit">2022 - 2024</span>
-                  </div>
-                  <div className="flex items-center gap-3 mt-2">
-                      <span className="text-zinc-400 text-sm">Percentage:</span>
-                      <span className="text-white font-bold bg-white/10 px-2 py-0.5 rounded text-sm">75.67%</span>
                   </div>
               </div>
           </ScrollReveal>
@@ -1788,12 +1783,8 @@ const Education = () => {
               <div className="edu-item relative pl-8 md:pl-12 group">
                   <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-green-500 group-hover:scale-125 transition-all duration-300" />
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
-                      <h3 className="text-lg font-bold text-zinc-200">Secondary School (10th Grade)</h3>
+                      <h3 className="text-lg font-bold text-zinc-200">Secondary School</h3>
                       <span className="text-zinc-400 text-xs font-mono bg-zinc-900 px-2 py-1 rounded border border-white/5 mt-2 sm:mt-0 w-fit">2021 - 2022</span>
-                  </div>
-                  <div className="flex items-center gap-3 mt-2">
-                      <span className="text-zinc-400 text-sm">Percentage:</span>
-                      <span className="text-green-400 font-bold bg-green-400/10 px-2 py-0.5 rounded text-sm">91%</span>
                   </div>
               </div>
           </ScrollReveal>
@@ -2672,10 +2663,6 @@ const Footer = () => {
           <div className="flex items-center gap-2 text-xs text-zinc-400">
               <BookOpen size={14} />
               <span>Learning: Python & Django</span>
-          </div>
-          <div className="flex items-center gap-2 text-xs text-zinc-400">
-              <MapPin size={14} />
-              <span>Nagpur, Maharashtra, India</span>
           </div>
         </div>
 
