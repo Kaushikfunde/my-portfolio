@@ -1,18 +1,36 @@
-import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useLayoutEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CSSPlugin } from 'gsap/CSSPlugin';
-import { 
+import {
   Github, Twitter, Linkedin, ArrowUpRight, Mail, BookOpen, Download,
   Cpu, CircuitBoard, Command, Zap, Terminal, Layers, Globe, Code,
   Send, Loader, CheckCircle, GraduationCap, X,
   User, Heart
 } from 'lucide-react';
 import useSmoothScroll from './hooks/useSmoothScroll';
-import { glideDuration, glideEase } from './lib/smoothScroll';
+import { glideTo } from './lib/smoothScroll';
 import Manifesto from './components/Manifesto';
 import ScrollProgress from './components/ScrollProgress';
+
+const AluChip3D = lazy(() => import('./components/AluChip3D'));
+
+const emptySubscribe = () => () => { };
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
+
+const AluChipViewport = () => {
+  const ready = useSyncExternalStore(emptySubscribe, clientSnapshot, serverSnapshot);
+
+  if (!ready) return <div className="absolute inset-0" aria-hidden="true" />;
+
+  return (
+    <Suspense fallback={<div className="absolute inset-0" aria-hidden="true" />}>
+      <AluChip3D />
+    </Suspense>
+  );
+};
 import vscodeSvg from './assets/tools/vscode.svg?raw';
 import androidStudioSvg from './assets/tools/androidstudio.svg?raw';
 import gitSvg from './assets/tools/git.svg?raw';
@@ -185,7 +203,7 @@ const Nav = () => {
     window.addEventListener('resize', onResize);
     desktop.addEventListener?.('change', onResize);
     reduceMotion.addEventListener?.('change', onScroll);
-    document.fonts?.ready.then(measure).catch(() => {});
+    document.fonts?.ready.then(measure).catch(() => { });
 
     return () => {
       if (frame) cancelAnimationFrame(frame);
@@ -228,19 +246,20 @@ const Nav = () => {
 
     place();
     window.addEventListener('resize', place);
-    document.fonts?.ready.then(place).catch(() => {});
+    document.fonts?.ready.then(place).catch(() => { });
 
     return () => window.removeEventListener('resize', place);
   }, [activeIndex]);
 
   const scrollToTop = () => {
+    if (window.location.hash) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
     if (window.__lenis) {
-      window.__lenis.scrollTo(0, {
-        duration: glideDuration(window.scrollY),
-        easing: glideEase,
-      });
+      glideTo(window.__lenis, 0, { distance: window.scrollY });
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
     }
     closeMenu();
   };
@@ -287,7 +306,7 @@ const Nav = () => {
             <button
               ref={brandRef}
               onClick={scrollToTop}
-              className="flex shrink-0 items-center gap-3 font-bold text-xl tracking-tight text-white hover:opacity-80 transition-opacity cursor-pointer group"
+              className="flex shrink-0 items-center gap-3 min-h-11 font-bold text-xl tracking-tight text-white hover:opacity-80 transition-opacity cursor-pointer group"
             >
               <svg
                 width="24" height="24" viewBox="0 0 75 65" fill="white" xmlns="http://www.w3.org/2000/svg"
@@ -331,17 +350,17 @@ const Nav = () => {
               </a>
 
               <button
-                  className={`site-nav__burger lg:hidden flex items-center justify-center text-white ${isMenuOpen ? 'is-open' : ''}`}
-                  onClick={isMenuOpen ? closeMenu : openMenu}
-                  aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
-                  aria-expanded={isMenuOpen}
-                  aria-controls="mobile-menu"
+                className={`site-nav__burger lg:hidden flex items-center justify-center text-white ${isMenuOpen ? 'is-open' : ''}`}
+                onClick={isMenuOpen ? closeMenu : openMenu}
+                aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={isMenuOpen}
+                aria-controls="mobile-menu"
               >
-                  <span className="site-nav__burger-box" aria-hidden="true">
-                    <span className="site-nav__burger-line" />
-                    <span className="site-nav__burger-line" />
-                    <span className="site-nav__burger-line" />
-                  </span>
+                <span className="site-nav__burger-box" aria-hidden="true">
+                  <span className="site-nav__burger-line" />
+                  <span className="site-nav__burger-line" />
+                  <span className="site-nav__burger-line" />
+                </span>
               </button>
             </div>
           </div>
@@ -354,44 +373,44 @@ const Nav = () => {
         inert={!isMenuOpen}
         className={`mobile-menu fixed inset-0 z-[100] overflow-y-auto overscroll-contain bg-black p-6 py-24 ${isMenuOpen ? 'is-open' : ''}`}
       >
-          <div className="menu-inner mx-auto flex w-full max-w-sm flex-col items-center gap-5 text-center sm:gap-8">
-              {navLinks.map((item, index) => (
-                  <a 
-                  key={item} 
-                  href={`#${item.toLowerCase()}`} 
-                  onClick={closeMenu}
-                  style={{ '--menu-i': index }}
-                  className="text-2xl sm:text-3xl font-bold text-zinc-400 hover:text-white transition-colors"
-                  >
-                  {item}
-                  </a>
-              ))}
-              
-              <div
-                className="h-px bg-white/10 w-full my-2 sm:my-4"
-                style={{ '--menu-i': navLinks.length }}
-              />
-              
-              <a 
-                href="https://www.linkedin.com/in/kaushik-funde-239925373/" 
-                target="_blank" 
-                rel="noopener noreferrer"
-                onClick={closeMenu} 
-                style={{ '--menu-i': navLinks.length + 1 }}
-                className="bg-white text-black px-8 py-4 rounded-full text-xl font-bold hover:bg-zinc-200 transition-all w-full text-center block"
-              >
-                Hire Me
-              </a>
-          </div>
+        <div className="menu-inner mx-auto flex w-full max-w-sm flex-col items-center gap-2 text-center sm:gap-6">
+          {navLinks.map((item, index) => (
+            <a
+              key={item}
+              href={`#${item.toLowerCase()}`}
+              onClick={closeMenu}
+              style={{ '--menu-i': index }}
+              className="inline-flex min-h-11 items-center justify-center px-3 text-2xl sm:text-3xl font-bold text-zinc-400 hover:text-white transition-colors"
+            >
+              {item}
+            </a>
+          ))}
+
+          <div
+            className="h-px bg-white/10 w-full my-2 sm:my-4"
+            style={{ '--menu-i': navLinks.length }}
+          />
+
+          <a
+            href="https://www.linkedin.com/in/kaushik-funde-239925373/"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={closeMenu}
+            style={{ '--menu-i': navLinks.length + 1 }}
+            className="bg-white text-black px-8 py-4 rounded-full text-xl font-bold hover:bg-zinc-200 transition-all w-full text-center block"
+          >
+            Hire Me
+          </a>
+        </div>
       </div>
-      
+
     </>
   );
 };
 
 const Hero = () => (
   <section className="relative pt-32 pb-20 md:pt-48 md:pb-32 px-6 overflow-hidden">
-    <div 
+    <div
       className="absolute inset-0 pointer-events-none opacity-30"
       style={{
         background: `
@@ -403,23 +422,23 @@ const Hero = () => (
       }}
     />
 
-    <div className="max-w-6xl mx-auto relative z-10 flex flex-col items-center gap-12 lg:items-start lg:text-left">
+    <div className="max-w-6xl mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-2 items-center gap-8">
       <div className="text-center md:text-left">
         <div className="hero-badge inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-xs font-medium text-zinc-300 mb-6 hover:border-white/30 transition-colors cursor-default">
           <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
-            Available for new projects
+          Available for new projects
         </div>
-        
-        <h1 className="hero-heading text-4xl sm:text-5xl md:text-8xl font-bold tracking-tighter text-white mb-6 drop-shadow-xl leading-[1.1] break-words">
+
+        <h1 className="hero-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-[5rem] font-bold tracking-tighter text-white mb-6 drop-shadow-xl leading-[1.1] break-words">
           Kaushik Funde.
         </h1>
-        
+
         <p className="hero-subhead text-base sm:text-lg md:text-xl text-zinc-300 max-w-2xl mb-10 leading-relaxed drop-shadow-lg mx-auto md:mx-0">
           Electronics engineering student.
           <br />
           I design embedded systems, custom PCBs, and full-stack web applications.
         </p>
-        
+
         <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start w-full">
           <a href="#projects" className="hero-btn h-12 px-8 rounded-full bg-white text-black font-bold flex items-center justify-center gap-2 hover:bg-zinc-200 transition-all active:scale-95 duration-200 w-full sm:w-auto hover:-translate-y-1">
             View Work <ArrowUpRight size={18} />
@@ -431,6 +450,16 @@ const Hero = () => (
             <Github size={18} /> GitHub
           </a>
         </div>
+      </div>
+
+      <div className="relative w-full max-w-[540px] aspect-square mx-auto">
+        <div
+          className="pointer-events-none absolute inset-4 rounded-full opacity-80 blur-3xl"
+          style={{
+            background: 'radial-gradient(circle, rgba(37, 99, 235, 0.32) 0%, rgba(56, 189, 248, 0.12) 45%, transparent 72%)',
+          }}
+        />
+        <AluChipViewport />
       </div>
     </div>
   </section>
@@ -462,53 +491,53 @@ const About = () => {
   return (
     <section ref={sectionRef} id="about" className="scroll-mt-24 py-20 px-6 bg-black border-t border-white/5 relative overflow-hidden">
       <div ref={blobRef} className="absolute top-0 right-0 w-96 h-96 bg-blue-900/10 rounded-full blur-[100px] pointer-events-none" />
-      
-    <div className="max-w-6xl mx-auto relative z-10">
-      <ScrollWordReveal className="text-3xl md:text-4xl font-bold text-white mb-10 md:mb-12">About Me</ScrollWordReveal>
 
-      <div className="grid md:grid-cols-12 gap-12 items-start">
-        <div className="md:col-span-7 space-y-6">
-          <ScrollReveal delay={100}>
-            <p className="text-zinc-400 text-lg leading-relaxed">
-              I'm <span className="text-white font-medium">Kaushik Funde</span>, an Electronics Engineering student with a deep passion for the intersection of hardware and software. 
-            </p>
-            <p className="text-zinc-400 text-lg leading-relaxed mt-4">
-              My journey began with dismantling household electronics to see how they worked, which naturally evolved into designing my own circuits and eventually writing the software that brings them to life.
-            </p>
-            <p className="text-zinc-400 text-lg leading-relaxed mt-4">
-              Unlike many who specialize in just one end of the stack, I thrive in the middle—where code meets copper. Whether it's optimizing a React frontend for speed or squeezing the last byte of memory out of a microcontroller, I love solving complex engineering problems.
-            </p>
-          </ScrollReveal>
-        </div>
+      <div className="max-w-6xl mx-auto relative z-10">
+        <ScrollWordReveal className="text-3xl md:text-4xl font-bold text-white mb-10 md:mb-12">About Me</ScrollWordReveal>
 
-        <div className="md:col-span-5 flex flex-col gap-4">
+        <div className="grid md:grid-cols-12 gap-12 items-start">
+          <div className="md:col-span-7 space-y-6">
+            <ScrollReveal delay={100}>
+              <p className="text-zinc-400 text-lg leading-relaxed">
+                I'm <span className="text-white font-medium">Kaushik Funde</span>, an Electronics Engineering student with a deep passion for the intersection of hardware and software.
+              </p>
+              <p className="text-zinc-400 text-lg leading-relaxed mt-4">
+                My journey began with dismantling household electronics to see how they worked, which naturally evolved into designing my own circuits and eventually writing the software that brings them to life.
+              </p>
+              <p className="text-zinc-400 text-lg leading-relaxed mt-4">
+                Unlike many who specialize in just one end of the stack, I thrive in the middle—where code meets copper. Whether it's optimizing a React frontend for speed or squeezing the last byte of memory out of a microcontroller, I love solving complex engineering problems.
+              </p>
+            </ScrollReveal>
+          </div>
+
+          <div className="md:col-span-5 flex flex-col gap-4">
             <ScrollReveal delay={200}>
-            <div className="p-6 rounded-2xl bg-zinc-900/20 border border-white/5 hover:border-white/10 transition-colors">
-              <div className="flex items-center gap-3 mb-2">
-                <Cpu className="text-blue-400" size={20} />
-                <h3 className="text-white font-bold">Hardware Enthusiast</h3>
+              <div className="p-6 rounded-2xl bg-zinc-900/20 border border-white/5 hover:border-white/10 transition-colors">
+                <div className="flex items-center gap-3 mb-2">
+                  <Cpu className="text-blue-400" size={20} />
+                  <h3 className="text-white font-bold">Hardware Enthusiast</h3>
+                </div>
+                <p className="text-zinc-400 text-sm leading-relaxed">
+                  Obsessed with embedded systems, PCB design, and making dumb devices smart via IoT.
+                </p>
               </div>
-              <p className="text-zinc-400 text-sm leading-relaxed">
-                Obsessed with embedded systems, PCB design, and making dumb devices smart via IoT.
-              </p>
-            </div>
-          </ScrollReveal>
-          
-          <ScrollReveal delay={400}>
-            <div className="p-6 rounded-2xl bg-zinc-900/20 border border-white/5 hover:border-white/10 transition-colors">
-              <div className="flex items-center gap-3 mb-2">
-                <Heart className="text-red-400" size={20} />
-                <h3 className="text-white font-bold">Open Source</h3>
+            </ScrollReveal>
+
+            <ScrollReveal delay={400}>
+              <div className="p-6 rounded-2xl bg-zinc-900/20 border border-white/5 hover:border-white/10 transition-colors">
+                <div className="flex items-center gap-3 mb-2">
+                  <Heart className="text-red-400" size={20} />
+                  <h3 className="text-white font-bold">Open Source</h3>
+                </div>
+                <p className="text-zinc-400 text-sm leading-relaxed">
+                  I document my builds and share the schematics, firmware, and lessons so others can reproduce them.
+                </p>
               </div>
-              <p className="text-zinc-400 text-sm leading-relaxed">
-                I document my builds and share the schematics, firmware, and lessons so others can reproduce them.
-              </p>
-            </div>
-          </ScrollReveal>
+            </ScrollReveal>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
   );
 };
 
@@ -634,21 +663,21 @@ const projectCoverPosition = (project) => (
 const projectArt = (project) => (
   project.id === 'atmos'
     ? {
-        ghost: 'ATMOS',
-        kicker: 'Env logger',
-        meta: 'ESP32 · BMP280',
-        readout: 'TEMP · PRESS · RH',
-        index: '01',
-        plate: 'Live OLED readout',
-      }
+      ghost: 'ATMOS',
+      kicker: 'Env logger',
+      meta: 'ESP32 · BMP280',
+      readout: 'TEMP · PRESS · RH',
+      index: '01',
+      plate: 'Live OLED readout',
+    }
     : {
-        ghost: 'PWM',
-        kicker: 'Signal lab',
-        meta: 'NE555 · ESP32',
-        readout: '1 kHz · DUTY 50%',
-        index: '02',
-        plate: 'Breadboard bring-up',
-      }
+      ghost: 'PWM',
+      kicker: 'Signal lab',
+      meta: 'NE555 · ESP32',
+      readout: '1 kHz · DUTY 50%',
+      index: '02',
+      plate: 'Breadboard bring-up',
+    }
 );
 
 const ProjectCard = ({ project, index, hasNext, onClick }) => {
@@ -896,22 +925,17 @@ const measureMorph = (originRect, heroRect, naturalWidth, naturalHeight, objectP
       y: plate.top + plateOffsetY - hero.top - scale * heroOffsetY,
       scale,
     },
-    startClip: `inset(${plate.top}px ${union.width - plate.left - plate.width}px ${
-      union.height - plate.top - plate.height
-    }px ${plate.left}px round 8px 8px 8px 8px)`,
-    endClip: `inset(${hero.top}px ${union.width - hero.left - hero.width}px ${
-      union.height - hero.top - hero.height
-    }px ${hero.left}px round 16px 16px 0px 0px)`,
+    startClip: `inset(${plate.top}px ${union.width - plate.left - plate.width}px ${union.height - plate.top - plate.height
+      }px ${plate.left}px round 8px 8px 8px 8px)`,
+    endClip: `inset(${hero.top}px ${union.width - hero.left - hero.width}px ${union.height - hero.top - hero.height
+      }px ${hero.left}px round 16px 16px 0px 0px)`,
   };
 };
 
 const morphScrimBackground = (hero) => (
-  `linear-gradient(180deg, rgba(5, 5, 6, 0.38) ${hero.top}px, rgba(5, 5, 6, 0) ${
-    hero.top + hero.height * 0.3
-  }px), linear-gradient(180deg, rgba(10, 10, 11, 0) ${
-    hero.top + hero.height * 0.4
-  }px, rgba(10, 10, 11, 0.6) ${hero.top + hero.height * 0.74}px, #0a0a0b ${
-    hero.top + hero.height
+  `linear-gradient(180deg, rgba(5, 5, 6, 0.38) ${hero.top}px, rgba(5, 5, 6, 0) ${hero.top + hero.height * 0.3
+  }px), linear-gradient(180deg, rgba(10, 10, 11, 0) ${hero.top + hero.height * 0.4
+  }px, rgba(10, 10, 11, 0.6) ${hero.top + hero.height * 0.74}px, #0a0a0b ${hero.top + hero.height
   }px)`
 );
 
@@ -927,7 +951,7 @@ const ProjectModal = ({ project, originRect, onClose }) => {
   const heroContentRef = useRef(null);
   const closeRef = useRef(null);
   const previousFocus = useRef(null);
-  const closeHandlerRef = useRef(() => {});
+  const closeHandlerRef = useRef(() => { });
   const openTimelineRef = useRef(null);
   const closeTimelineRef = useRef(null);
   const closingRef = useRef(false);
@@ -1350,9 +1374,8 @@ const ProjectModal = ({ project, originRect, onClose }) => {
               <div className="min-w-0">
                 {gallery.length > 0 && (
                   <div
-                    className={`modal-reveal ${
-                      gallery.length === 1 ? 'space-y-3' : 'grid gap-4 sm:grid-cols-2'
-                    }`}
+                    className={`modal-reveal ${gallery.length === 1 ? 'space-y-3' : 'grid gap-4 sm:grid-cols-2'
+                      }`}
                   >
                     {gallery.map((image) => (
                       <figure
@@ -1463,7 +1486,7 @@ const ProjectModal = ({ project, originRect, onClose }) => {
           type="button"
           onClick={requestClose}
           aria-label="Close project details"
-          className="absolute -right-3 -top-3 z-20 rounded-full border border-white/15 bg-black/80 p-2.5 text-zinc-300 shadow-[0_12px_30px_-10px_rgba(0,0,0,0.9)] backdrop-blur-md transition-colors hover:bg-white hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          className="absolute -right-2 -top-2 lg:-right-3 lg:-top-3 z-20 rounded-full border border-white/15 bg-black/80 p-3 lg:p-2.5 text-zinc-300 shadow-[0_12px_30px_-10px_rgba(0,0,0,0.9)] backdrop-blur-md transition-colors hover:bg-white hover:text-black focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
         >
           <X size={20} />
         </button>
@@ -1674,35 +1697,35 @@ const Experience = () => {
     <section ref={sectionRef} id="experience" className="scroll-mt-24 py-20 md:py-32 px-6 border-t border-white/5 bg-black">
       <div className="max-w-3xl mx-auto">
         <ScrollWordReveal className="text-3xl md:text-4xl font-bold mb-12">Work History</ScrollWordReveal>
-        
+
         <div className="relative border-l border-zinc-800 ml-3 space-y-16">
           <div ref={lineRef} className="absolute -left-[2px] top-0 bottom-0 w-[2px] bg-gradient-to-b from-transparent via-zinc-600 to-transparent origin-top scale-y-0" />
           {[
-            { 
+            {
               role: "Independent Hardware & Firmware Projects",
-              company: "Self-Initiated Builds", 
-              period: "2024 — Present", 
-              desc: "Designing and building embedded systems end-to-end: ESP32 sensor nodes, custom KiCad PCBs, sensor bring-up, and C/C++ firmware. Recent builds include an environmental data logger and a NE555/ESP32 PWM analyzer." 
+              company: "Self-Initiated Builds",
+              period: "2024 — Present",
+              desc: "Designing and building embedded systems end-to-end: ESP32 sensor nodes, custom KiCad PCBs, sensor bring-up, and C/C++ firmware. Recent builds include an environmental data logger and a NE555/ESP32 PWM analyzer."
             },
           ].map((job, i) => (
             <ScrollReveal key={i} delay={i * 100}>
               <div className="tl-item relative pl-8 md:pl-12 group">
-              <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-white group-hover:scale-125 transition-all duration-300" />
-              
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
-                <h3 className="text-xl font-bold text-zinc-100">{job.role}</h3>
-                <span className="text-xs font-mono text-zinc-400 bg-zinc-900 px-2 py-1 rounded border border-white/5 mt-1 sm:mt-0 w-fit">{job.period}</span>
+                <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-white group-hover:scale-125 transition-all duration-300" />
+
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
+                  <h3 className="text-xl font-bold text-zinc-100">{job.role}</h3>
+                  <span className="text-xs font-mono text-zinc-400 bg-zinc-900 px-2 py-1 rounded border border-white/5 mt-1 sm:mt-0 w-fit">{job.period}</span>
+                </div>
+
+                <p className="text-blue-400 text-sm mb-4 font-medium">{job.company}</p>
+
+                <p className="text-zinc-400 leading-relaxed max-w-xl text-sm md:text-base">{job.desc}</p>
               </div>
-              
-              <p className="text-blue-400 text-sm mb-4 font-medium">{job.company}</p>
-              
-              <p className="text-zinc-400 leading-relaxed max-w-xl text-sm md:text-base">{job.desc}</p>
-            </div>
-          </ScrollReveal>
-        ))}
+            </ScrollReveal>
+          ))}
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
   );
 };
 
@@ -1756,37 +1779,37 @@ const Education = () => {
         <div className="relative border-l border-zinc-800 ml-3 space-y-12">
           <div ref={lineRef} className="absolute -left-[2px] top-0 bottom-0 w-[2px] bg-gradient-to-b from-transparent via-zinc-600 to-transparent origin-top scale-y-0" />
           <ScrollReveal delay={100}>
-              <div className="edu-item relative pl-8 md:pl-12 group">
-                  <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-blue-500 group-hover:scale-125 transition-all duration-300" />
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
-                      <div>
-                          <h3 className="text-xl font-bold text-white">Bachelor of Technology</h3>
-                          <p className="text-blue-400 font-medium text-sm mt-1">Electronics Engineering</p>
-                      </div>
-                      <span className="text-xs font-mono text-blue-300 bg-blue-500/10 px-3 py-1 rounded-full border border-blue-500/20 mt-2 sm:mt-0 w-fit">2025 - Present</span>
-                  </div>
-                  <p className="text-zinc-400 text-sm mt-2 max-w-xl">Focusing on core electronics, embedded programming, and hardware fundamentals.</p>
+            <div className="edu-item relative pl-8 md:pl-12 group">
+              <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-blue-500 group-hover:scale-125 transition-all duration-300" />
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
+                <div>
+                  <h3 className="text-xl font-bold text-white">Bachelor of Technology</h3>
+                  <p className="text-blue-400 font-medium text-sm mt-1">Electronics Engineering</p>
+                </div>
+                <span className="text-xs font-mono text-blue-300 bg-blue-500/10 px-3 py-1 rounded-full border border-blue-500/20 mt-2 sm:mt-0 w-fit">2025 - Present</span>
               </div>
+              <p className="text-zinc-400 text-sm mt-2 max-w-xl">Focusing on core electronics, embedded programming, and hardware fundamentals.</p>
+            </div>
           </ScrollReveal>
 
           <ScrollReveal delay={200}>
-              <div className="edu-item relative pl-8 md:pl-12 group">
-                  <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-white group-hover:scale-125 transition-all duration-300" />
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
-                      <h3 className="text-lg font-bold text-zinc-200">Higher Secondary</h3>
-                      <span className="text-zinc-400 text-xs font-mono bg-zinc-900 px-2 py-1 rounded border border-white/5 mt-2 sm:mt-0 w-fit">2022 - 2024</span>
-                  </div>
+            <div className="edu-item relative pl-8 md:pl-12 group">
+              <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-white group-hover:scale-125 transition-all duration-300" />
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
+                <h3 className="text-lg font-bold text-zinc-200">Higher Secondary</h3>
+                <span className="text-zinc-400 text-xs font-mono bg-zinc-900 px-2 py-1 rounded border border-white/5 mt-2 sm:mt-0 w-fit">2022 - 2024</span>
               </div>
+            </div>
           </ScrollReveal>
 
           <ScrollReveal delay={300}>
-              <div className="edu-item relative pl-8 md:pl-12 group">
-                  <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-green-500 group-hover:scale-125 transition-all duration-300" />
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
-                      <h3 className="text-lg font-bold text-zinc-200">Secondary School</h3>
-                      <span className="text-zinc-400 text-xs font-mono bg-zinc-900 px-2 py-1 rounded border border-white/5 mt-2 sm:mt-0 w-fit">2021 - 2022</span>
-                  </div>
+            <div className="edu-item relative pl-8 md:pl-12 group">
+              <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-green-500 group-hover:scale-125 transition-all duration-300" />
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
+                <h3 className="text-lg font-bold text-zinc-200">Secondary School</h3>
+                <span className="text-zinc-400 text-xs font-mono bg-zinc-900 px-2 py-1 rounded border border-white/5 mt-2 sm:mt-0 w-fit">2021 - 2022</span>
               </div>
+            </div>
           </ScrollReveal>
         </div>
       </div>
@@ -1804,7 +1827,7 @@ const FavoriteTools = () => {
     const images = section.querySelectorAll('img');
     for (const image of images) {
       if (typeof image.decode === 'function') {
-        image.decode().catch(() => {});
+        image.decode().catch(() => { });
       }
     }
     return undefined;
@@ -2482,8 +2505,8 @@ const SkillBadge = ({ icon: Icon, name }) => (
 
 const Skills = () => (
   <section id="skills" className="scroll-mt-24 py-20 md:py-32 px-6 bg-black relative">
-    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[300px] bg-blue-900/10 rounded-full blur-[120px] pointer-events-none" />
-    
+    <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] max-w-full h-[300px] bg-blue-900/10 rounded-full blur-[120px] pointer-events-none" />
+
     <div className="max-w-6xl mx-auto relative z-10">
       <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
         <ScrollReveal>
@@ -2497,7 +2520,7 @@ const Skills = () => (
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { i: Code, n: "C / C++" }, { i: Cpu, n: "Embedded Systems" }, 
+          { i: Code, n: "C / C++" }, { i: Cpu, n: "Embedded Systems" },
           { i: Layers, n: "PCB Design" },
           { i: Globe, n: "IoT / MQTT" }, { i: Terminal, n: "Python" }
         ].map((s, index) => (
@@ -2541,10 +2564,10 @@ const Contact = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormState('loading');
-    
+
     const formData = new FormData(e.target);
-    
-    formData.append("access_key", "eafbfada-19e5-4fb4-93aa-6f8a7859e8a8"); 
+
+    formData.append("access_key", "eafbfada-19e5-4fb4-93aa-6f8a7859e8a8");
 
     try {
       const response = await fetch("https://api.web3forms.com/submit", {
@@ -2570,46 +2593,46 @@ const Contact = () => {
 
   return (
     <section ref={sectionRef} id="contact" className="scroll-mt-24 py-20 md:py-32 px-6 border-t border-white/5 bg-black text-center relative">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-gradient-to-b from-white/5 to-transparent blur-[100px] rounded-full pointer-events-none" />
-      
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] max-w-full h-[500px] bg-gradient-to-b from-white/5 to-transparent blur-[100px] rounded-full pointer-events-none" />
+
       <ScrollReveal>
         <div className="max-w-2xl mx-auto relative z-10">
           <h2 className="text-4xl md:text-6xl font-bold mb-8 tracking-tighter bg-clip-text text-transparent bg-gradient-to-b from-white to-zinc-600">
             Ready to ship?
           </h2>
-          
+
           {formState === 'success' ? (
-              <div className="contact-reveal p-8 bg-zinc-900/50 border border-white/10 rounded-2xl animate-fade-in-up" role="status" aria-live="polite">
-                <CheckCircle className="w-16 h-16 mx-auto mb-4 text-green-500" />
-                <h3 className="text-2xl font-bold text-white mb-2">Message Received.</h3>
-                <p className="text-zinc-400">I'll get back to you within 24 hours.</p>
-                <button onClick={() => setFormState('idle')} className="mt-6 text-sm text-zinc-400 underline hover:text-white">Send another</button>
-              </div>
+            <div className="contact-reveal p-8 bg-zinc-900/50 border border-white/10 rounded-2xl animate-fade-in-up" role="status" aria-live="polite">
+              <CheckCircle className="w-16 h-16 mx-auto mb-4 text-green-500" />
+              <h3 className="text-2xl font-bold text-white mb-2">Message Received.</h3>
+              <p className="text-zinc-400">I'll get back to you within 24 hours.</p>
+              <button onClick={() => setFormState('idle')} className="mt-6 inline-flex min-h-11 items-center justify-center px-4 text-sm text-zinc-400 underline hover:text-white">Send another</button>
+            </div>
           ) : (
             <form className="contact-reveal space-y-4 text-left bg-zinc-900/30 p-6 md:p-8 rounded-2xl border border-white/5 backdrop-blur-sm transition-all hover:border-white/10 hover:bg-zinc-900/40" onSubmit={handleSubmit}>
-                <p className="contact-reveal text-lg text-zinc-400 mb-6 text-center">
-                    Currently available for freelance work and open source collaborations.
-                </p>
-                <div className="grid md:grid-cols-2 gap-4">
-                    <div className="contact-reveal space-y-1">
-                        <label htmlFor="name" className="text-xs font-medium text-zinc-400 uppercase ml-1">Name</label>
-                        <input id="name" name="name" required type="text" autoComplete="name" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-white/30 transition-colors" placeholder="John Doe" />
-                    </div>
-                    <div className="contact-reveal space-y-1">
-                        <label htmlFor="email" className="text-xs font-medium text-zinc-400 uppercase ml-1">Email</label>
-                        <input id="email" name="email" required type="email" autoComplete="email" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-white/30 transition-colors" placeholder="john@example.com" />
-                    </div>
+              <p className="contact-reveal text-lg text-zinc-400 mb-6 text-center">
+                Currently available for freelance work and open source collaborations.
+              </p>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="contact-reveal space-y-1">
+                  <label htmlFor="name" className="text-xs font-medium text-zinc-400 uppercase ml-1">Name</label>
+                  <input id="name" name="name" required type="text" autoComplete="name" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-white/30 transition-colors" placeholder="John Doe" />
                 </div>
                 <div className="contact-reveal space-y-1">
-                    <label htmlFor="message" className="text-xs font-medium text-zinc-400 uppercase ml-1">Message</label>
-                    <textarea id="message" name="message" required rows={4} className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-white/30 transition-colors" placeholder="Tell me about your project..." />
+                  <label htmlFor="email" className="text-xs font-medium text-zinc-400 uppercase ml-1">Email</label>
+                  <input id="email" name="email" required type="email" autoComplete="email" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-white/30 transition-colors" placeholder="john@example.com" />
                 </div>
-                
-                <button className="contact-reveal w-full py-4 rounded-xl font-bold text-black bg-white hover:bg-zinc-200 transition-all active:scale-95 flex items-center justify-center gap-2" disabled={formState === 'loading'}>
-                    {formState === 'loading' ? <Loader className="animate-spin" /> : <><Send size={18} /> Send Message</>}
-                </button>
-                
-                {result && <p role="alert" className="text-red-500 text-sm text-center mt-2">{result}</p>}
+              </div>
+              <div className="contact-reveal space-y-1">
+                <label htmlFor="message" className="text-xs font-medium text-zinc-400 uppercase ml-1">Message</label>
+                <textarea id="message" name="message" required rows={4} className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-white/30 transition-colors" placeholder="Tell me about your project..." />
+              </div>
+
+              <button className="contact-reveal w-full py-4 rounded-xl font-bold text-black bg-white hover:bg-zinc-200 transition-all active:scale-95 flex items-center justify-center gap-2" disabled={formState === 'loading'}>
+                {formState === 'loading' ? <Loader className="animate-spin" /> : <><Send size={18} /> Send Message</>}
+              </button>
+
+              {result && <p role="alert" className="text-red-500 text-sm text-center mt-2">{result}</p>}
             </form>
           )}
         </div>
@@ -2620,6 +2643,7 @@ const Contact = () => {
 
 const Footer = () => {
   const footerRef = useRef(null);
+  const [isWordmarkActive, setIsWordmarkActive] = useState(false);
 
   useEffect(() => {
     const ctx = gsap.context(() => {
@@ -2644,83 +2668,129 @@ const Footer = () => {
     return () => ctx.revert();
   }, []);
 
+  useEffect(() => {
+    const footer = footerRef.current;
+    if (!footer) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+
+    let frame = 0;
+
+    function cleanup() {
+      window.removeEventListener('scroll', scheduleCheck);
+      window.removeEventListener('resize', scheduleCheck);
+      if (frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    }
+
+    function checkBottom() {
+      frame = 0;
+      const rect = footer.getBoundingClientRect();
+      if (rect.bottom <= window.innerHeight + 16) {
+        setIsWordmarkActive(true);
+        cleanup();
+      }
+    }
+
+    function scheduleCheck() {
+      if (!frame) frame = requestAnimationFrame(checkBottom);
+    }
+
+    window.addEventListener('scroll', scheduleCheck, { passive: true });
+    window.addEventListener('resize', scheduleCheck, { passive: true });
+    scheduleCheck();
+
+    return cleanup;
+  }, []);
+
   return (
     <footer ref={footerRef} className="pt-12 px-6 border-t border-white/10 bg-black">
-    <div className="max-w-6xl mx-auto">
-      <div className="footer-reveal flex flex-col md:flex-row items-start justify-between gap-10 mb-10">
-        <div className="flex flex-col gap-4">
+      <div className="max-w-6xl mx-auto">
+        <div className="footer-reveal flex flex-col md:flex-row items-start justify-between gap-10 mb-10">
+          <div className="flex flex-col gap-4">
             <div className="flex items-center gap-3 p-3 rounded-lg bg-zinc-900/50 border border-white/5 w-fit hover:border-white/20 transition-colors">
-            <div className="flex gap-1 items-end h-4">
-              <span className="w-1 h-2 bg-green-500 animate-[music-bar_1s_ease-in-out_infinite]" />
-              <span className="w-1 h-3 bg-green-500 animate-[music-bar_1.2s_ease-in-out_infinite_0.1s]" />
-              <span className="w-1 h-1 bg-green-500 animate-[music-bar_0.8s_ease-in-out_infinite_0.2s]" />
+              <div className="flex gap-1 items-end h-4">
+                <span className="w-1 h-2 bg-green-500 animate-[music-bar_1s_ease-in-out_infinite]" />
+                <span className="w-1 h-3 bg-green-500 animate-[music-bar_1.2s_ease-in-out_infinite_0.1s]" />
+                <span className="w-1 h-1 bg-green-500 animate-[music-bar_0.8s_ease-in-out_infinite_0.2s]" />
+              </div>
+              <div className="text-xs">
+                <p className="text-zinc-400 font-medium uppercase tracking-wider text-[10px]">Now Listening</p>
+                <p className="text-zinc-300 font-medium">Happy Nation - 1992</p>
+              </div>
             </div>
-            <div className="text-xs">
-              <p className="text-zinc-400 font-medium uppercase tracking-wider text-[10px]">Now Listening</p>
-              <p className="text-zinc-300 font-medium">Happy Nation - 1992</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 text-xs text-zinc-400">
+            <div className="flex items-center gap-2 text-xs text-zinc-400">
               <BookOpen size={14} />
               <span>Learning: Python & Django</span>
+            </div>
           </div>
+
+          <div className="flex gap-6">
+            <a
+              href="https://x.com/KaushikFunde"
+              target="_blank"
+              rel="me noopener noreferrer"
+              className="inline-flex items-center justify-center p-3 -m-3 text-zinc-400 transition-all hover:scale-110 hover:text-blue-400"
+              aria-label="Kaushik Funde on X"
+            >
+              <Twitter size={20} />
+            </a>
+
+            <a
+              href="https://www.linkedin.com/in/kaushik-funde-239925373/"
+              target="_blank"
+              rel="me noopener noreferrer"
+              className="inline-flex items-center justify-center p-3 -m-3 text-zinc-400 transition-all hover:scale-110 hover:text-blue-600"
+              aria-label="Kaushik Funde on LinkedIn"
+            >
+              <Linkedin size={20} />
+            </a>
+
+            <a
+              href="https://github.com/Kaushikfunde"
+              target="_blank"
+              rel="me noopener noreferrer"
+              className="inline-flex items-center justify-center p-3 -m-3 text-zinc-400 hover:text-white transition-all hover:scale-110"
+              aria-label="Kaushik Funde on GitHub"
+            >
+              <Github size={20} />
+            </a>
+
+            <a
+              href="mailto:kaushikfunde401@gmail.com"
+              className="inline-flex items-center justify-center p-3 -m-3 text-zinc-400 hover:text-white transition-all hover:scale-110"
+              aria-label="Email"
+            >
+              <Mail size={20} />
+            </a>
+          </div>
+
         </div>
 
-        <div className="flex gap-6">
-          <a 
-            href="https://x.com/KaushikFunde" 
-            target="_blank" 
-            rel="me noopener noreferrer"
-            className="text-zinc-400 transition-all hover:scale-110 hover:text-blue-400"
-            aria-label="Kaushik Funde on X"
-          >
-            <Twitter size={20} />
-          </a>
-
-          <a 
-            href="https://www.linkedin.com/in/kaushik-funde-239925373/" 
-            target="_blank" 
-            rel="me noopener noreferrer"
-            className="text-zinc-400 transition-all hover:scale-110 hover:text-blue-600"
-            aria-label="Kaushik Funde on LinkedIn"
-          >
-            <Linkedin size={20} />
-          </a>
-
-          <a 
-            href="https://github.com/Kaushikfunde" 
-            target="_blank" 
-            rel="me noopener noreferrer"
-            className="text-zinc-400 hover:text-white transition-all hover:scale-110"
-            aria-label="Kaushik Funde on GitHub"
-          >
-            <Github size={20} />
-          </a>
-
-          <a 
-            href="mailto:kaushikfunde401@gmail.com" 
-            className="text-zinc-400 hover:text-white transition-all hover:scale-110"
-            aria-label="Email"
-          >
-            <Mail size={20} />
-          </a>
+        <div className="footer-reveal flex flex-col md:flex-row items-center justify-between gap-4 pt-8 border-t border-white/5">
+          <div className="flex items-center gap-2 text-zinc-400 text-xs font-medium">
+            <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+            <span>All systems normal</span>
+          </div>
+          <p className="text-zinc-400 text-xs text-center md:text-right">© {new Date().getFullYear()} Kaushik Funde. All rights reserved. Unauthorized copying or reuse prohibited.</p>
         </div>
-
       </div>
 
-      <div className="footer-reveal flex flex-col md:flex-row items-center justify-between gap-4 pt-8 border-t border-white/5">
-        <div className="flex items-center gap-2 text-zinc-400 text-xs font-medium">
-          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-          <span>All systems normal</span>
-        </div>
-        <p className="text-zinc-400 text-xs">© {new Date().getFullYear()} Kaushik Funde. All rights reserved. Unauthorized copying or reuse prohibited.</p>
+      <div
+        className={`footer-wordmark-wrap footer-reveal${isWordmarkActive ? ' is-glowing' : ''}`}
+        aria-hidden="true"
+      >
+        <p className="footer-wordmark">
+          <span className="footer-wordmark__text">
+            Kaushik Funde
+            <span className="footer-wordmark__lit" aria-hidden="true">
+              Kaushik Funde
+            </span>
+          </span>
+        </p>
       </div>
-    </div>
-
-      <div className="footer-wordmark-wrap footer-reveal" aria-hidden="true">
-        <p className="footer-wordmark">Kaushik Funde</p>
-      </div>
-  </footer>
+    </footer>
   );
 };
 
@@ -2730,7 +2800,7 @@ export default function App() {
 
   return (
     <div className="page-enter min-h-screen bg-black text-white font-sans selection:bg-white/20 overflow-x-clip w-full">
-        <style>{`
+      <style>{`
           body { 
             font-family: 'Inter', sans-serif; 
             background-color: #000;
@@ -2809,24 +2879,24 @@ export default function App() {
           }
         `}</style>
 
-        <div className="fixed inset-0 bg-grid pointer-events-none z-0" />
-        <ScrollProgress />
-        
-        <div className="relative z-10 w-full max-w-[100vw] overflow-x-clip">
-          <Nav />
-          <main>
-            <Hero />
-            <Manifesto />
-            <About />
-            <Projects />
-            <Experience />
-            <Education />
-            <FavoriteTools />
-            <Skills />
-            <Contact />
-          </main>
-          <Footer />
-        </div>
+      <div className="fixed inset-0 bg-grid pointer-events-none z-0" />
+      <ScrollProgress />
+
+      <div className="relative z-10 w-full max-w-[100vw] overflow-x-clip">
+        <Nav />
+        <main>
+          <Hero />
+          <Manifesto />
+          <About />
+          <Projects />
+          <Experience />
+          <Education />
+          <FavoriteTools />
+          <Skills />
+          <Contact />
+        </main>
+        <Footer />
       </div>
+    </div>
   );
 }

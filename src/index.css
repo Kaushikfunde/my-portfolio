@@ -269,8 +269,10 @@
 .footer-wordmark-wrap {
   container-type: inline-size;
   max-width: 72rem;
-  margin: 3.5rem auto 0;
-  overflow: hidden;
+  margin: 0.5rem auto 0;
+  padding-top: 3rem;
+  overflow-x: visible;
+  overflow-y: clip;
 }
 
 .footer-wordmark {
@@ -286,6 +288,95 @@
   color: #161618;
   user-select: none;
   pointer-events: none;
+}
+
+.footer-wordmark__text {
+  position: relative;
+  display: inline-block;
+  padding: 0.26em 0.3em;
+  margin: -0.26em -0.3em;
+  color: #161618;
+}
+
+.footer-wordmark__lit {
+  position: absolute;
+  inset: 0;
+  padding: 0.26em 0.3em;
+  color: rgba(255, 255, 255, 0.44);
+  text-shadow:
+    0 0 0.11em rgba(255, 255, 255, 0.34),
+    0 0 0.26em rgba(212, 212, 216, 0.2);
+  opacity: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(
+    100deg,
+    transparent 0%,
+    transparent 37%,
+    rgba(0, 0, 0, 0.09) 41%,
+    rgba(0, 0, 0, 0.32) 45%,
+    rgba(0, 0, 0, 0.72) 48%,
+    #000 50%,
+    rgba(0, 0, 0, 0.72) 52%,
+    rgba(0, 0, 0, 0.32) 55%,
+    rgba(0, 0, 0, 0.09) 59%,
+    transparent 63%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    100deg,
+    transparent 0%,
+    transparent 37%,
+    rgba(0, 0, 0, 0.09) 41%,
+    rgba(0, 0, 0, 0.32) 45%,
+    rgba(0, 0, 0, 0.72) 48%,
+    #000 50%,
+    rgba(0, 0, 0, 0.72) 52%,
+    rgba(0, 0, 0, 0.32) 55%,
+    rgba(0, 0, 0, 0.09) 59%,
+    transparent 63%,
+    transparent 100%
+  );
+  -webkit-mask-size: 400% 100%;
+  mask-size: 400% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 86% 0;
+  mask-position: 86% 0;
+}
+
+.footer-wordmark-wrap.is-glowing .footer-wordmark__lit {
+  opacity: 1;
+  animation: footer-wordmark-sweep 6.6s linear infinite;
+}
+
+@keyframes footer-wordmark-sweep {
+  0% {
+    -webkit-mask-position: 86% 0;
+    mask-position: 86% 0;
+  }
+  82%,
+  100% {
+    -webkit-mask-position: 14% 0;
+    mask-position: 14% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footer-wordmark__lit {
+    display: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .footer-wordmark-wrap {
+    padding-top: 2rem;
+    padding-bottom: 0;
+  }
+
+  .footer-wordmark {
+    font-size: 12vw;
+    font-size: 13.5cqw;
+  }
 }
 
 .projects-headline {
