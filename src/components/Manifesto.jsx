@@ -73,8 +73,8 @@ export default function Manifesto() {
       className="relative border-t border-white/5 bg-black"
     >
       <div className="h-[220vh] motion-reduce:h-auto">
-        <div className="sticky top-0 flex min-h-screen items-center py-20 sm:py-24 motion-reduce:static motion-reduce:min-h-0 motion-reduce:py-28">
-          <div className="shell">
+        <div className="sticky top-0 flex min-h-screen items-center px-5 py-20 sm:px-6 sm:py-24 motion-reduce:static motion-reduce:min-h-0 motion-reduce:py-28">
+          <div className="mx-auto w-full max-w-6xl">
             <div className="mb-8 sm:mb-10 flex items-center gap-4 font-mono text-[10px] uppercase tracking-[0.26em] text-zinc-400">
               <span className="shrink-0 text-zinc-300">01 / Manifesto</span>
               <span className="h-px flex-1 bg-white/10" aria-hidden="true" />
@@ -83,7 +83,7 @@ export default function Manifesto() {
 
             <p
               ref={textRef}
-              className="max-w-[74rem] text-2xl font-medium leading-[1.2] tracking-tight sm:text-4xl md:text-6xl lg:text-7xl xl:text-[5.25rem] xl:leading-[1.06]"
+              className="max-w-5xl text-2xl font-medium leading-[1.2] tracking-tight sm:text-4xl md:text-6xl lg:text-7xl"
             >
               {STATEMENT.split(' ').map((word, index) => (
                 <span

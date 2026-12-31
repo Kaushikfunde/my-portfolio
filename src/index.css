@@ -2,18 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --shell-max: clamp(75rem, 80vw, 96rem);
-}
-
 @layer components {
-  .shell {
-    width: 100%;
-    max-width: var(--shell-max);
-    margin-inline: auto;
-    padding-inline: 1.5rem;
-  }
-
   .site-nav {
     position: fixed;
     inset-inline: 0;
@@ -62,7 +51,7 @@
     justify-content: space-between;
     gap: var(--nav-gap);
     width: 100%;
-    max-width: var(--shell-max);
+    max-width: 72rem;
     height: 100%;
     margin-inline: auto;
     padding-inline: calc(var(--nav-pad) + (var(--nav-pad-compact) - var(--nav-pad)) * var(--nav-m));
@@ -279,7 +268,7 @@
 
 .footer-wordmark-wrap {
   container-type: inline-size;
-  max-width: calc(var(--shell-max) - 3rem);
+  max-width: 72rem;
   margin: 0.5rem auto 0;
   padding-top: 3rem;
   overflow-x: visible;
@@ -391,7 +380,7 @@
 }
 
 .projects-headline {
-  font-size: clamp(2.1rem, 6vw, 5.25rem);
+  font-size: clamp(2.1rem, 6.4vw, 4.6rem);
   line-height: 0.98;
 }
 
@@ -1596,7 +1585,7 @@
 
   .tools-header {
     position: static;
-    max-width: calc(var(--shell-max) - 3rem);
+    max-width: 1152px;
     margin: 0 auto;
     padding: 0;
     align-items: flex-start;
@@ -1638,7 +1627,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-    max-width: calc(var(--shell-max) - 3rem);
+    max-width: 1152px;
     margin: clamp(28px, 5vw, 44px) auto 0;
     padding: 0;
     list-style: none;

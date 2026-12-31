@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { CSSPlugin } from 'gsap/CSSPlugin';
 import {
-  Github, Twitter, Linkedin, ArrowUpRight, ArrowDown, Mail, BookOpen, Download,
+  Github, Twitter, Linkedin, ArrowUpRight, Mail, BookOpen, Download,
   Cpu, CircuitBoard, Command, Zap, Terminal, Layers, Globe, Code,
   Send, Loader, CheckCircle, GraduationCap, X,
   User, Heart
@@ -94,24 +94,6 @@ const ScrollReveal = ({ children, delay = 0, className = "" }) => {
 
 const ScrollWordReveal = ({ children, className = '' }) => (
   <h2 className={className}>{children}</h2>
-);
-
-const eyebrowTones = {
-  blue: 'bg-blue-400 shadow-[0_0_12px_rgba(96,165,250,0.7)]',
-  emerald: 'bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.7)]',
-  violet: 'bg-violet-400 shadow-[0_0_12px_rgba(167,139,250,0.7)]',
-  amber: 'bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.7)]',
-  red: 'bg-red-400 shadow-[0_0_12px_rgba(248,113,113,0.7)]',
-};
-
-const SectionEyebrow = ({ children, tone = 'blue', className = '' }) => (
-  <p className={`flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-400 md:text-[11px] ${className}`}>
-    <span
-      className={`h-1.5 w-1.5 shrink-0 rounded-full ${eyebrowTones[tone] || eyebrowTones.blue}`}
-      aria-hidden="true"
-    />
-    <span>{children}</span>
-  </p>
 );
 
 
@@ -427,73 +409,57 @@ const Nav = () => {
 };
 
 const Hero = () => (
-  <section className="relative overflow-hidden pt-32 pb-12 md:pt-40 md:pb-14 lg:flex lg:min-h-[100svh] lg:flex-col lg:pt-36">
+  <section className="relative pt-32 pb-20 md:pt-48 md:pb-32 px-6 overflow-hidden">
     <div
-      className="absolute inset-0 pointer-events-none opacity-40"
+      className="absolute inset-0 pointer-events-none opacity-30"
       style={{
         background: `
-          radial-gradient(circle at 18% 28%, rgba(29, 78, 216, 0.42) 0%, transparent 46%),
-          radial-gradient(circle at 50% 82%, rgba(16, 185, 129, 0.24) 0%, transparent 44%),
-          radial-gradient(circle at 84% 26%, rgba(220, 38, 38, 0.32) 0%, transparent 46%)
+          radial-gradient(circle at 20% 30%, rgba(29, 78, 216, 0.4) 0%, transparent 50%),
+          radial-gradient(circle at 50% 20%, rgba(16, 185, 129, 0.3) 0%, transparent 50%),
+          radial-gradient(circle at 80% 30%, rgba(220, 38, 38, 0.3) 0%, transparent 50%)
         `,
-        filter: 'blur(64px)',
+        filter: 'blur(60px)',
       }}
     />
 
-    <div className="shell relative z-10 flex flex-1 flex-col">
-      <div className="flex flex-1 items-center py-2 lg:py-0">
-        <div className="grid w-full grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:gap-10 xl:gap-12">
-          <div className="text-center lg:text-left">
-            <div className="hero-badge inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-xs font-medium text-zinc-300 mb-6 hover:border-white/30 transition-colors cursor-default">
-              <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
-              Available for new projects
-            </div>
+    <div className="max-w-6xl mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-2 items-center gap-8">
+      <div className="text-center md:text-left">
+        <div className="hero-badge inline-flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-xs font-medium text-zinc-300 mb-6 hover:border-white/30 transition-colors cursor-default">
+          <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+          Available for new projects
+        </div>
 
-            <h1 className="hero-heading text-4xl sm:text-5xl md:text-6xl lg:text-[4.25rem] xl:text-[clamp(4.6rem,6vw,7rem)] font-bold tracking-tighter text-white mb-6 drop-shadow-xl leading-[1.02] break-words">
-              Kaushik Funde.
-            </h1>
+        <h1 className="hero-heading text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-[5rem] font-bold tracking-tighter text-white mb-6 drop-shadow-xl leading-[1.1] break-words">
+          Kaushik Funde.
+        </h1>
 
-            <p className="hero-subhead text-base sm:text-lg md:text-xl xl:text-[1.3rem] text-zinc-300 max-w-2xl mb-9 leading-relaxed drop-shadow-lg mx-auto lg:mx-0">
-              Electronics engineering student.
-              <br />
-              I design embedded systems, custom PCBs, and full-stack web applications.
-            </p>
+        <p className="hero-subhead text-base sm:text-lg md:text-xl text-zinc-300 max-w-2xl mb-10 leading-relaxed drop-shadow-lg mx-auto md:mx-0">
+          Electronics engineering student.
+          <br />
+          I design embedded systems, custom PCBs, and full-stack web applications.
+        </p>
 
-            <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start w-full">
-              <a href="#projects" className="hero-btn h-12 px-8 rounded-full bg-white text-black font-bold flex items-center justify-center gap-2 hover:bg-zinc-200 transition-all active:scale-95 duration-200 w-full sm:w-auto hover:-translate-y-1">
-                View Work <ArrowUpRight size={18} />
-              </a>
-              <a href="/resume.pdf" download title="Download resume (PDF)" className="hero-btn h-12 px-8 rounded-full border border-white/20 bg-black/50 backdrop-blur-sm text-white font-medium flex items-center justify-center gap-2 hover:bg-black hover:border-white transition-all active:scale-95 duration-200 w-full sm:w-auto hover:-translate-y-1">
-                <Download size={18} /> Résumé
-              </a>
-              <a href="https://github.com/Kaushikfunde" target="_blank" rel="me noopener noreferrer" className="hero-btn h-12 px-8 rounded-full border border-white/20 bg-black/50 backdrop-blur-sm text-white font-medium flex items-center justify-center gap-2 hover:bg-black hover:border-white transition-all active:scale-95 duration-200 w-full sm:w-auto hover:-translate-y-1">
-                <Github size={18} /> GitHub
-              </a>
-            </div>
-          </div>
-
-          <div className="relative mx-auto aspect-square w-full max-w-[500px] sm:max-w-[540px] lg:max-w-[640px] lg:justify-self-end">
-            <div
-              className="pointer-events-none absolute inset-4 rounded-full opacity-80 blur-3xl"
-              style={{
-                background: 'radial-gradient(circle, rgba(37, 99, 235, 0.32) 0%, rgba(56, 189, 248, 0.12) 45%, transparent 72%)',
-              }}
-            />
-            <AluChipViewport />
-          </div>
+        <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start w-full">
+          <a href="#projects" className="hero-btn h-12 px-8 rounded-full bg-white text-black font-bold flex items-center justify-center gap-2 hover:bg-zinc-200 transition-all active:scale-95 duration-200 w-full sm:w-auto hover:-translate-y-1">
+            View Work <ArrowUpRight size={18} />
+          </a>
+          <a href="/resume.pdf" download title="Download resume (PDF)" className="hero-btn h-12 px-8 rounded-full border border-white/20 bg-black/50 backdrop-blur-sm text-white font-medium flex items-center justify-center gap-2 hover:bg-black hover:border-white transition-all active:scale-95 duration-200 w-full sm:w-auto hover:-translate-y-1">
+            <Download size={18} /> Résumé
+          </a>
+          <a href="https://github.com/Kaushikfunde" target="_blank" rel="me noopener noreferrer" className="hero-btn h-12 px-8 rounded-full border border-white/20 bg-black/50 backdrop-blur-sm text-white font-medium flex items-center justify-center gap-2 hover:bg-black hover:border-white transition-all active:scale-95 duration-200 w-full sm:w-auto hover:-translate-y-1">
+            <Github size={18} /> GitHub
+          </a>
         </div>
       </div>
 
-      <div className="mt-6 hidden items-center justify-between gap-6 border-t border-white/10 pt-5 font-mono text-[10px] uppercase tracking-[0.24em] text-zinc-500 lg:flex">
-        <a
-          href="#about"
-          className="group inline-flex items-center gap-3 text-zinc-400 transition-colors hover:text-white"
-        >
-          <span>Scroll to explore</span>
-          <ArrowDown size={14} className="transition-transform duration-300 group-hover:translate-y-0.5" />
-        </a>
-        <span className="hidden text-zinc-600 xl:inline">Electronics · Embedded · Full-stack</span>
-        <span className="text-zinc-500">Portfolio / 2026</span>
+      <div className="relative w-full max-w-[540px] aspect-square mx-auto">
+        <div
+          className="pointer-events-none absolute inset-4 rounded-full opacity-80 blur-3xl"
+          style={{
+            background: 'radial-gradient(circle, rgba(37, 99, 235, 0.32) 0%, rgba(56, 189, 248, 0.12) 45%, transparent 72%)',
+          }}
+        />
+        <AluChipViewport />
       </div>
     </div>
   </section>
@@ -523,28 +489,22 @@ const About = () => {
   }, []);
 
   return (
-    <section ref={sectionRef} id="about" className="scroll-mt-24 py-20 md:py-28 bg-black border-t border-white/5 relative overflow-hidden">
-      <div ref={blobRef} className="absolute top-0 right-0 w-96 h-96 md:h-[34rem] md:w-[34rem] bg-blue-900/10 rounded-full blur-[100px] pointer-events-none" />
+    <section ref={sectionRef} id="about" className="scroll-mt-24 py-20 px-6 bg-black border-t border-white/5 relative overflow-hidden">
+      <div ref={blobRef} className="absolute top-0 right-0 w-96 h-96 bg-blue-900/10 rounded-full blur-[100px] pointer-events-none" />
 
-      <div className="shell relative z-10 grid gap-10 lg:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] lg:gap-10 xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] xl:gap-14">
-        <div className="lg:sticky lg:top-28 lg:self-start">
-          <SectionEyebrow tone="blue">About</SectionEyebrow>
-          <ScrollWordReveal className="mt-5 text-3xl md:text-4xl lg:text-[2.75rem] lg:leading-[1.05] font-bold tracking-tight text-white">About Me</ScrollWordReveal>
-          <p className="mt-5 max-w-md text-sm leading-relaxed text-zinc-500 md:text-[15px] lg:max-w-[15rem]">
-            Where firmware, copper, and interface design meet.
-          </p>
-        </div>
+      <div className="max-w-6xl mx-auto relative z-10">
+        <ScrollWordReveal className="text-3xl md:text-4xl font-bold text-white mb-10 md:mb-12">About Me</ScrollWordReveal>
 
-        <div className="grid gap-10 md:grid-cols-12 md:gap-8">
-          <div className="md:col-span-7 space-y-5">
+        <div className="grid md:grid-cols-12 gap-12 items-start">
+          <div className="md:col-span-7 space-y-6">
             <ScrollReveal delay={100}>
-              <p className="text-zinc-300 text-lg md:text-xl leading-relaxed">
+              <p className="text-zinc-400 text-lg leading-relaxed">
                 I'm <span className="text-white font-medium">Kaushik Funde</span>, an Electronics Engineering student with a deep passion for the intersection of hardware and software.
               </p>
-              <p className="text-zinc-400 text-base md:text-lg leading-relaxed mt-4">
+              <p className="text-zinc-400 text-lg leading-relaxed mt-4">
                 My journey began with dismantling household electronics to see how they worked, which naturally evolved into designing my own circuits and eventually writing the software that brings them to life.
               </p>
-              <p className="text-zinc-400 text-base md:text-lg leading-relaxed mt-4">
+              <p className="text-zinc-400 text-lg leading-relaxed mt-4">
                 Unlike many who specialize in just one end of the stack, I thrive in the middle—where code meets copper. Whether it's optimizing a React frontend for speed or squeezing the last byte of memory out of a microcontroller, I love solving complex engineering problems.
               </p>
             </ScrollReveal>
@@ -1622,9 +1582,9 @@ const Projects = () => {
     <section
       ref={sectionRef}
       id="projects"
-      className="scroll-mt-24 border-t border-white/5 bg-black py-20 md:py-28"
+      className="scroll-mt-24 border-t border-white/5 bg-black px-5 py-20 sm:px-6 md:py-28"
     >
-      <div className="shell">
+      <div className="mx-auto max-w-6xl">
         <div className="mb-10 flex flex-col gap-6 md:mb-14 md:flex-row md:items-end md:justify-between md:gap-12">
           <div className="min-w-0">
             <div className="projects-eyebrow flex items-center gap-3">
@@ -1734,17 +1694,11 @@ const Experience = () => {
   }, []);
 
   return (
-    <section ref={sectionRef} id="experience" className="scroll-mt-24 border-t border-white/5 bg-black py-20 md:py-28">
-      <div className="shell grid gap-10 lg:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] lg:gap-10 xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] xl:gap-16">
-        <div className="lg:sticky lg:top-28 lg:self-start">
-          <SectionEyebrow tone="violet">Experience</SectionEyebrow>
-          <ScrollWordReveal className="mt-5 text-3xl font-bold tracking-tight md:text-4xl lg:text-[2.75rem] lg:leading-[1.05]">Work History</ScrollWordReveal>
-          <p className="mt-5 max-w-md text-sm leading-relaxed text-zinc-500 md:text-[15px]">
-            Hands-on builds from schematic capture and PCB layout through firmware bring-up and testing.
-          </p>
-        </div>
+    <section ref={sectionRef} id="experience" className="scroll-mt-24 py-20 md:py-32 px-6 border-t border-white/5 bg-black">
+      <div className="max-w-3xl mx-auto">
+        <ScrollWordReveal className="text-3xl md:text-4xl font-bold mb-12">Work History</ScrollWordReveal>
 
-        <div className="relative ml-3 space-y-12 border-l border-zinc-800 lg:ml-0 lg:pt-1">
+        <div className="relative border-l border-zinc-800 ml-3 space-y-16">
           <div ref={lineRef} className="absolute -left-[2px] top-0 bottom-0 w-[2px] bg-gradient-to-b from-transparent via-zinc-600 to-transparent origin-top scale-y-0" />
           {[
             {
@@ -1755,18 +1709,17 @@ const Experience = () => {
             },
           ].map((job, i) => (
             <ScrollReveal key={i} delay={i * 100}>
-              <div className="tl-item group relative pl-8 md:pl-12">
-                <div className="absolute -left-[5px] top-2.5 h-2.5 w-2.5 rounded-full border border-zinc-600 bg-black ring-4 ring-black transition-all duration-300 group-hover:scale-125 group-hover:border-white" />
+              <div className="tl-item relative pl-8 md:pl-12 group">
+                <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-white group-hover:scale-125 transition-all duration-300" />
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <h3 className="text-2xl font-bold tracking-tight text-zinc-100 md:text-3xl">{job.role}</h3>
-                    <p className="mt-2 text-sm font-medium text-blue-400 md:text-base">{job.company}</p>
-                  </div>
-                  <span className="mt-1 w-fit shrink-0 rounded-full border border-white/10 bg-zinc-900/70 px-3 py-1 font-mono text-[11px] text-zinc-300 sm:mt-0">{job.period}</span>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
+                  <h3 className="text-xl font-bold text-zinc-100">{job.role}</h3>
+                  <span className="text-xs font-mono text-zinc-400 bg-zinc-900 px-2 py-1 rounded border border-white/5 mt-1 sm:mt-0 w-fit">{job.period}</span>
                 </div>
 
-                <p className="mt-5 max-w-2xl text-sm leading-relaxed text-zinc-400 md:text-base">{job.desc}</p>
+                <p className="text-blue-400 text-sm mb-4 font-medium">{job.company}</p>
+
+                <p className="text-zinc-400 leading-relaxed max-w-xl text-sm md:text-base">{job.desc}</p>
               </div>
             </ScrollReveal>
           ))}
@@ -1819,48 +1772,42 @@ const Education = () => {
   }, []);
 
   return (
-    <section ref={sectionRef} id="education" className="scroll-mt-24 border-t border-white/5 bg-black py-20 md:py-28">
-      <div className="shell grid gap-10 lg:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] lg:gap-10 xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] xl:gap-16">
-        <div className="lg:sticky lg:top-28 lg:self-start">
-          <SectionEyebrow tone="amber">Education</SectionEyebrow>
-          <ScrollWordReveal className="mt-5 text-3xl font-bold tracking-tight md:text-4xl lg:text-[2.75rem] lg:leading-[1.05]">Education</ScrollWordReveal>
-          <p className="mt-5 max-w-md text-sm leading-relaxed text-zinc-500 md:text-[15px]">
-            Academic foundation in electronics, embedded programming, and engineering fundamentals.
-          </p>
-        </div>
+    <section ref={sectionRef} id="education" className="scroll-mt-24 py-20 px-6 border-t border-white/5 bg-black">
+      <div className="max-w-3xl mx-auto">
+        <ScrollWordReveal className="text-3xl md:text-4xl font-bold mb-10 md:mb-12">Education</ScrollWordReveal>
 
-        <div className="relative ml-3 space-y-10 border-l border-zinc-800 lg:ml-0 lg:pt-1">
+        <div className="relative border-l border-zinc-800 ml-3 space-y-12">
           <div ref={lineRef} className="absolute -left-[2px] top-0 bottom-0 w-[2px] bg-gradient-to-b from-transparent via-zinc-600 to-transparent origin-top scale-y-0" />
           <ScrollReveal delay={100}>
-            <div className="edu-item group relative pl-8 md:pl-12">
-              <div className="absolute -left-[5px] top-3 h-2.5 w-2.5 rounded-full border border-zinc-600 bg-black ring-4 ring-black transition-all duration-300 group-hover:scale-125 group-hover:border-blue-500" />
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="edu-item relative pl-8 md:pl-12 group">
+              <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-blue-500 group-hover:scale-125 transition-all duration-300" />
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
                 <div>
-                  <h3 className="text-xl font-bold tracking-tight text-white md:text-2xl">Bachelor of Technology</h3>
-                  <p className="mt-1.5 text-sm font-medium text-blue-400 md:text-base">Electronics Engineering</p>
+                  <h3 className="text-xl font-bold text-white">Bachelor of Technology</h3>
+                  <p className="text-blue-400 font-medium text-sm mt-1">Electronics Engineering</p>
                 </div>
-                <span className="mt-1 w-fit shrink-0 rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 font-mono text-[11px] text-blue-300 sm:mt-0">2025 - Present</span>
+                <span className="text-xs font-mono text-blue-300 bg-blue-500/10 px-3 py-1 rounded-full border border-blue-500/20 mt-2 sm:mt-0 w-fit">2025 - Present</span>
               </div>
-              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-zinc-400 md:text-base">Focusing on core electronics, embedded programming, and hardware fundamentals.</p>
+              <p className="text-zinc-400 text-sm mt-2 max-w-xl">Focusing on core electronics, embedded programming, and hardware fundamentals.</p>
             </div>
           </ScrollReveal>
 
           <ScrollReveal delay={200}>
-            <div className="edu-item group relative pl-8 md:pl-12">
-              <div className="absolute -left-[5px] top-2.5 h-2.5 w-2.5 rounded-full border border-zinc-600 bg-black ring-4 ring-black transition-all duration-300 group-hover:scale-125 group-hover:border-white" />
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h3 className="text-lg font-bold tracking-tight text-zinc-200 md:text-xl">Higher Secondary</h3>
-                <span className="w-fit shrink-0 rounded-full border border-white/5 bg-zinc-900 px-3 py-1 font-mono text-[11px] text-zinc-400">2022 - 2024</span>
+            <div className="edu-item relative pl-8 md:pl-12 group">
+              <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-white group-hover:scale-125 transition-all duration-300" />
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
+                <h3 className="text-lg font-bold text-zinc-200">Higher Secondary</h3>
+                <span className="text-zinc-400 text-xs font-mono bg-zinc-900 px-2 py-1 rounded border border-white/5 mt-2 sm:mt-0 w-fit">2022 - 2024</span>
               </div>
             </div>
           </ScrollReveal>
 
           <ScrollReveal delay={300}>
-            <div className="edu-item group relative pl-8 md:pl-12">
-              <div className="absolute -left-[5px] top-2.5 h-2.5 w-2.5 rounded-full border border-zinc-600 bg-black ring-4 ring-black transition-all duration-300 group-hover:scale-125 group-hover:border-green-500" />
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <h3 className="text-lg font-bold tracking-tight text-zinc-200 md:text-xl">Secondary School</h3>
-                <span className="w-fit shrink-0 rounded-full border border-white/5 bg-zinc-900 px-3 py-1 font-mono text-[11px] text-zinc-400">2021 - 2022</span>
+            <div className="edu-item relative pl-8 md:pl-12 group">
+              <div className="absolute -left-[5px] top-2 w-2.5 h-2.5 rounded-full bg-black border border-zinc-600 ring-4 ring-black group-hover:border-green-500 group-hover:scale-125 transition-all duration-300" />
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-2">
+                <h3 className="text-lg font-bold text-zinc-200">Secondary School</h3>
+                <span className="text-zinc-400 text-xs font-mono bg-zinc-900 px-2 py-1 rounded border border-white/5 mt-2 sm:mt-0 w-fit">2021 - 2022</span>
               </div>
             </div>
           </ScrollReveal>
@@ -2549,44 +2496,36 @@ const FavoriteTools = () => {
   );
 };
 
-const SkillBadge = ({ icon: Icon, name, meta }) => (
-  <div className="group flex h-full min-h-[68px] items-center gap-3.5 rounded-xl border border-white/5 bg-[#0A0A0A] px-5 py-4 transition-all duration-300 hover:-translate-y-1 hover:border-white/20 hover:bg-zinc-900 cursor-default">
-    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-white/5 bg-white/[0.03] transition-colors duration-300 group-hover:border-white/10">
-      <Icon size={18} className="text-zinc-400 transition-colors duration-300 group-hover:text-white" />
-    </span>
-    <span className="flex min-w-0 flex-col">
-      <span className="text-sm font-medium text-zinc-300 transition-colors duration-300 group-hover:text-white md:text-[15px]">{name}</span>
-      {meta && (
-        <span className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-400/80">{meta}</span>
-      )}
-    </span>
+const SkillBadge = ({ icon: Icon, name }) => (
+  <div className="flex items-center gap-3 px-4 py-3 rounded-lg bg-[#0A0A0A] border border-white/5 hover:bg-zinc-900 hover:border-white/20 transition-all duration-300 hover:-translate-y-1 cursor-default group">
+    <Icon size={18} className="text-zinc-400 group-hover:text-white transition-colors duration-300 flex-shrink-0" />
+    <span className="text-zinc-400 text-sm font-medium transition-colors duration-300 group-hover:text-white">{name}</span>
   </div>
 );
 
 const Skills = () => (
-  <section id="skills" className="scroll-mt-24 py-20 md:py-28 bg-black relative overflow-hidden">
+  <section id="skills" className="scroll-mt-24 py-20 md:py-32 px-6 bg-black relative">
     <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] max-w-full h-[300px] bg-blue-900/10 rounded-full blur-[120px] pointer-events-none" />
 
-    <div className="shell relative z-10 grid gap-10 lg:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] lg:gap-10 xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] xl:gap-16">
-      <ScrollReveal>
-        <div>
-          <SectionEyebrow tone="emerald">Capabilities</SectionEyebrow>
-          <h2 className="mt-5 text-3xl font-bold tracking-tight md:text-4xl lg:text-[2.75rem] lg:leading-[1.05]">Tech Stack</h2>
-          <p className="mt-5 max-w-md text-sm leading-relaxed text-zinc-400 md:text-[15px] lg:max-w-[16rem]">
-            The modern toolbelt for building scalable applications and embedded systems.
-          </p>
-        </div>
-      </ScrollReveal>
+    <div className="max-w-6xl mx-auto relative z-10">
+      <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+        <ScrollReveal>
+          <div>
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">Tech Stack</h2>
+            <p className="text-zinc-400 max-w-md">The modern toolbelt for building scalable applications and embedded systems.</p>
+          </div>
+        </ScrollReveal>
+        <div className="hidden md:block w-px h-12 bg-gradient-to-b from-transparent via-zinc-800 to-transparent"></div>
+      </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
           { i: Code, n: "C / C++" }, { i: Cpu, n: "Embedded Systems" },
           { i: Layers, n: "PCB Design" },
-          { i: Globe, n: "IoT / MQTT" }, { i: Terminal, n: "Python" },
-          { i: BookOpen, n: "Django", meta: "Learning now" },
+          { i: Globe, n: "IoT / MQTT" }, { i: Terminal, n: "Python" }
         ].map((s, index) => (
-          <ScrollReveal key={s.n} delay={index * 50} className="h-full">
-            <SkillBadge icon={s.i} name={s.n} meta={s.meta} />
+          <ScrollReveal key={s.n} delay={index * 50}>
+            <SkillBadge icon={s.i} name={s.n} />
           </ScrollReveal>
         ))}
       </div>
@@ -2653,85 +2592,51 @@ const Contact = () => {
   };
 
   return (
-    <section ref={sectionRef} id="contact" className="scroll-mt-24 py-20 md:py-28 border-t border-white/5 bg-black relative overflow-hidden">
-      <div className="absolute top-0 right-[8%] h-[500px] w-[500px] bg-gradient-to-b from-white/5 to-transparent blur-[100px] rounded-full pointer-events-none" />
+    <section ref={sectionRef} id="contact" className="scroll-mt-24 py-20 md:py-32 px-6 border-t border-white/5 bg-black text-center relative">
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] max-w-full h-[500px] bg-gradient-to-b from-white/5 to-transparent blur-[100px] rounded-full pointer-events-none" />
 
-      <div className="shell relative z-10">
-        <ScrollReveal>
-          <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16 xl:gap-20">
-            <div className="contact-reveal text-center lg:sticky lg:top-28 lg:text-left">
-              <SectionEyebrow tone="emerald" className="justify-center lg:justify-start">Contact</SectionEyebrow>
-              <h2 className="mt-5 bg-gradient-to-b from-white to-zinc-600 bg-clip-text text-4xl font-bold tracking-tighter text-transparent md:text-6xl xl:text-7xl leading-[0.98]">
-                Ready to ship?
-              </h2>
-              <p className="mx-auto mt-6 max-w-md text-base leading-relaxed text-zinc-400 md:text-lg lg:mx-0">
+      <ScrollReveal>
+        <div className="max-w-2xl mx-auto relative z-10">
+          <h2 className="text-4xl md:text-6xl font-bold mb-8 tracking-tighter bg-clip-text text-transparent bg-gradient-to-b from-white to-zinc-600">
+            Ready to ship?
+          </h2>
+
+          {formState === 'success' ? (
+            <div className="contact-reveal p-8 bg-zinc-900/50 border border-white/10 rounded-2xl animate-fade-in-up" role="status" aria-live="polite">
+              <CheckCircle className="w-16 h-16 mx-auto mb-4 text-green-500" />
+              <h3 className="text-2xl font-bold text-white mb-2">Message Received.</h3>
+              <p className="text-zinc-400">I'll get back to you within 24 hours.</p>
+              <button onClick={() => setFormState('idle')} className="mt-6 inline-flex min-h-11 items-center justify-center px-4 text-sm text-zinc-400 underline hover:text-white">Send another</button>
+            </div>
+          ) : (
+            <form className="contact-reveal space-y-4 text-left bg-zinc-900/30 p-6 md:p-8 rounded-2xl border border-white/5 backdrop-blur-sm transition-all hover:border-white/10 hover:bg-zinc-900/40" onSubmit={handleSubmit}>
+              <p className="contact-reveal text-lg text-zinc-400 mb-6 text-center">
                 Currently available for freelance work and open source collaborations.
               </p>
-
-              <div className="mt-8 flex flex-col items-center gap-3 lg:items-start">
-                <a
-                  href="mailto:kaushikfunde401@gmail.com"
-                  className="inline-flex items-center gap-2.5 text-sm font-medium text-zinc-300 transition-colors hover:text-white"
-                >
-                  <Mail size={16} className="text-blue-400" />
-                  kaushikfunde401@gmail.com
-                </a>
-                <p className="inline-flex items-center gap-2.5 text-sm text-zinc-500">
-                  <span className="relative flex h-2 w-2" aria-hidden="true">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-60" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-green-400" />
-                  </span>
-                  Usually replies within 24 hours
-                </p>
-              </div>
-
-              <div className="mx-auto mt-8 hidden max-w-sm items-center gap-3 rounded-2xl border border-white/5 bg-zinc-900/30 p-4 text-left lg:flex">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/5 bg-white/[0.03]">
-                  <Terminal size={18} className="text-zinc-400" />
-                </span>
-                <div>
-                  <p className="text-sm font-medium text-zinc-300">Have a build in mind?</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-zinc-500">Share the scope, timeline, or the problem — I'll reply with next steps.</p>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div className="contact-reveal space-y-1">
+                  <label htmlFor="name" className="text-xs font-medium text-zinc-400 uppercase ml-1">Name</label>
+                  <input id="name" name="name" required type="text" autoComplete="name" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-white/30 transition-colors" placeholder="John Doe" />
+                </div>
+                <div className="contact-reveal space-y-1">
+                  <label htmlFor="email" className="text-xs font-medium text-zinc-400 uppercase ml-1">Email</label>
+                  <input id="email" name="email" required type="email" autoComplete="email" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-white/30 transition-colors" placeholder="john@example.com" />
                 </div>
               </div>
-            </div>
+              <div className="contact-reveal space-y-1">
+                <label htmlFor="message" className="text-xs font-medium text-zinc-400 uppercase ml-1">Message</label>
+                <textarea id="message" name="message" required rows={4} className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-white/30 transition-colors" placeholder="Tell me about your project..." />
+              </div>
 
-            <div className="contact-reveal">
-              {formState === 'success' ? (
-                <div className="animate-fade-in-up rounded-2xl border border-white/10 bg-zinc-900/50 p-8 text-center md:p-12" role="status" aria-live="polite">
-                  <CheckCircle className="w-16 h-16 mx-auto mb-4 text-green-500" />
-                  <h3 className="text-2xl font-bold text-white mb-2">Message Received.</h3>
-                  <p className="text-zinc-400">I'll get back to you within 24 hours.</p>
-                  <button onClick={() => setFormState('idle')} className="mt-6 inline-flex min-h-11 items-center justify-center px-4 text-sm text-zinc-400 underline hover:text-white">Send another</button>
-                </div>
-              ) : (
-                <form className="space-y-4 rounded-2xl border border-white/5 bg-zinc-900/30 p-6 text-left backdrop-blur-sm transition-all hover:border-white/10 hover:bg-zinc-900/40 md:p-8 lg:p-10" onSubmit={handleSubmit}>
-                  <div className="contact-reveal grid gap-4 md:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <label htmlFor="name" className="ml-1 text-xs font-medium uppercase text-zinc-400">Name</label>
-                      <input id="name" name="name" required type="text" autoComplete="name" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-white/30 transition-colors" placeholder="John Doe" />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="email" className="ml-1 text-xs font-medium uppercase text-zinc-400">Email</label>
-                      <input id="email" name="email" required type="email" autoComplete="email" className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-white/30 transition-colors" placeholder="john@example.com" />
-                    </div>
-                  </div>
-                  <div className="contact-reveal space-y-1.5">
-                    <label htmlFor="message" className="ml-1 text-xs font-medium uppercase text-zinc-400">Message</label>
-                    <textarea id="message" name="message" required rows={5} className="w-full bg-black/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-white/30 transition-colors resize-y" placeholder="Tell me about your project..." />
-                  </div>
+              <button className="contact-reveal w-full py-4 rounded-xl font-bold text-black bg-white hover:bg-zinc-200 transition-all active:scale-95 flex items-center justify-center gap-2" disabled={formState === 'loading'}>
+                {formState === 'loading' ? <Loader className="animate-spin" /> : <><Send size={18} /> Send Message</>}
+              </button>
 
-                  <button className="contact-reveal w-full py-4 rounded-xl font-bold text-black bg-white hover:bg-zinc-200 transition-all active:scale-95 flex items-center justify-center gap-2" disabled={formState === 'loading'}>
-                    {formState === 'loading' ? <Loader className="animate-spin" /> : <><Send size={18} /> Send Message</>}
-                  </button>
-
-                  {result && <p role="alert" className="text-red-500 text-sm text-center mt-2">{result}</p>}
-                </form>
-              )}
-            </div>
-          </div>
-        </ScrollReveal>
-      </div>
+              {result && <p role="alert" className="text-red-500 text-sm text-center mt-2">{result}</p>}
+            </form>
+          )}
+        </div>
+      </ScrollReveal>
     </section>
   );
 };
@@ -2801,7 +2706,7 @@ const Footer = () => {
 
   return (
     <footer ref={footerRef} className="pt-12 px-6 border-t border-white/10 bg-black">
-      <div className="mx-auto w-full max-w-[calc(var(--shell-max)_-_3rem)]">
+      <div className="max-w-6xl mx-auto">
         <div className="footer-reveal flex flex-col md:flex-row items-start justify-between gap-10 mb-10">
           <div className="flex flex-col gap-4">
             <div className="flex items-center gap-3 p-3 rounded-lg bg-zinc-900/50 border border-white/5 w-fit hover:border-white/20 transition-colors">
